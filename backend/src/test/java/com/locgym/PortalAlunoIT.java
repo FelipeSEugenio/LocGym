@@ -209,6 +209,17 @@ class PortalAlunoIT {
     }
 
     @Test
+    void padraoSaoOsUltimos30DiasIncluindoHoje() {
+        DadosDeTeste.checkin(su.jdbc(), academia, alunoA, null, HOJE.minusDays(29), LocalTime.of(10, 0));
+        DadosDeTeste.checkin(su.jdbc(), academia, alunoA, null, HOJE.minusDays(30), LocalTime.of(10, 0));
+
+        var r = portalA.get("/api/v1/eu/checkins");
+
+        assertThat(r.corpo().get("resumo").get("total").asInt()).isEqualTo(1);
+        assertThat(r.corpo().get("itens").get(0).get("data").asString()).isEqualTo(HOJE.minusDays(29).toString());
+    }
+
+    @Test
     void alunoSoVeOsProprios() {
         UUID m = matricula(alunoA, "ATIVA", LocalDate.of(2026, 11, 1));
         cobranca(m, alunoA, LocalDate.of(2026, 11, 1), "ATRASADO");

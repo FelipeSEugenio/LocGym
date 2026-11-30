@@ -67,11 +67,12 @@ jobs:
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
       - name: Subir o sistema com os dados de demonstração
-        run: docker compose up -d --build --wait
+        run: docker compose up -d --build --wait --wait-timeout 300
       - uses: actions/setup-node@v4
         with:
           node-version: "24"

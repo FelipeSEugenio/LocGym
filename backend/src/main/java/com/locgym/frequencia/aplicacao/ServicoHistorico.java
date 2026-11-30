@@ -25,6 +25,9 @@ public class ServicoHistorico {
     /** {@code aula} nula = check-in livre. */
     public record ItemHistorico(Checkin checkin, String alunoNome, AulaRegistrada aula) {}
 
+    /** Período padrão do portal: os últimos 30 dias, contando hoje (o mesmo dos relatórios). */
+    static final int DIAS_PORTAL = 30;
+
     /** Portal do aluno: página do histórico e resumo do período inteiro. */
     public record MinhaFrequencia(Pagina<ItemHistorico> pagina, ResumoCheckins resumo) {}
 
@@ -61,7 +64,7 @@ public class ServicoHistorico {
         UUID alunoId = alunos.idDoUsuario(TenantContext.exigir().usuarioId())
                 .orElseThrow(() -> new NaoEncontradoException("Aluno não encontrado"));
         LocalDate hoje = calendario.hoje();
-        var filtro = new FiltroCheckins(alunoId, null, de != null ? de : hoje.minusDays(Checkin.DIAS_RETROATIVOS),
+        var filtro = new FiltroCheckins(alunoId, null, de != null ? de : hoje.minusDays(DIAS_PORTAL - 1),
                 ate != null ? ate : hoje, StatusCheckin.ATIVO);
         return new MinhaFrequencia(listar(alunoId, null, filtro.de(), filtro.ate(), StatusCheckin.ATIVO, pagina,
                 tamanho), checkins.resumo(filtro));
