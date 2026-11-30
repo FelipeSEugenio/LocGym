@@ -85,6 +85,9 @@ locgym:
       token: ${WHATSAPP_TOKEN:}
       phone-id: ${WHATSAPP_PHONE_ID:}
       template: ${WHATSAPP_TEMPLATE:locgym_aviso}
+  pagamento:
+    # Segredo HMAC do webhook do gateway (≥ 32 caracteres). Vazio: temporário a cada subida (só desenvolvimento).
+    segredo-webhook: ${GATEWAY_SEGREDO_WEBHOOK:}
   outbox:
     relay-habilitado: true
     intervalo-ms: 1000
