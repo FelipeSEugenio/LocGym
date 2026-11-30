@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { Agrupamento, RelatoriosApi } from '../../../core/api/relatorios';
+import { Downloads } from '../../../core/arquivos/downloads';
 import { Relatorios } from './relatorios';
 
 const VAZIO = { de: '2026-10-25', ate: '2026-11-23', resumo: { total: 0, livres: 0, pontualidadePct: null }, pagina: 0, tamanho: 0, total: 0 };
@@ -28,12 +29,24 @@ function api(sobrescrever: Partial<Record<'financeiro' | 'frequencia', unknown>>
             mediaPorAula: null, pontualidadePct: null }]
         : [],
     })),
+    evasao: vi.fn().mockReturnValue(of([
+      { alunoId: 'a1', nome: 'Bruno', telefone: '11988887777', plano: 'Mensal', ultimoCheckin: '2026-11-01', diasSemTreinar: 22 },
+      { alunoId: 'a2', nome: 'Caio', telefone: '11977776666', plano: 'Mensal', ultimoCheckin: null, diasSemTreinar: 22 },
+    ])),
+    mensal: vi.fn().mockReturnValue(of(Array.from({ length: 12 }, (_, i) => ({
+      mes: `2026-${String(i + 1).padStart(2, '0')}`, recebidos: { qtd: i, valor: i * 100 }, checkins: i * 10,
+      novasMatriculas: 1, cancelamentos: 0 })))),
+    baixarCsv: vi.fn().mockReturnValue(of({ nome: 'frequencia-aluno.csv', conteudo: new Blob(['x']) })),
     ...sobrescrever,
   };
 }
 
+const salvar = vi.fn();
+
 function montar(fake: ReturnType<typeof api>) {
-  TestBed.configureTestingModule({ imports: [Relatorios], providers: [{ provide: RelatoriosApi, useValue: fake }] });
+  salvar.mockClear();
+  TestBed.configureTestingModule({ imports: [Relatorios], providers: [{ provide: RelatoriosApi, useValue: fake },
+    { provide: Downloads, useValue: { salvar } }] });
   const fixture = TestBed.createComponent(Relatorios);
   fixture.detectChanges();
   return fixture;
@@ -72,5 +85,41 @@ describe('Relatorios', () => {
       .find((tr) => tr.textContent?.includes('Gi — manhã'));
     expect(gi?.textContent).toContain('7,4');
     expect(gi?.textContent).toContain('81,1%');
+  });
+
+  it('evasaoListaAlunosEDiasSemTreinar', () => {
+    const fixture = montar(api());
+    fixture.componentInstance.aba.set(4);
+    fixture.detectChanges();
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Bruno');
+    expect(texto).toContain('01/11/2026');
+    expect(texto).toContain('Nunca treinou');
+    expect(texto).toContain('22 dias');
+  });
+
+  it('evasaoComOutroLimiteRecarrega', () => {
+    const fake = api();
+    const fixture = montar(fake);
+    fixture.componentInstance.diasEvasao(30);
+    expect(fake.evasao).toHaveBeenLastCalledWith(30);
+  });
+
+  it('mensalMostraDozeMeses', () => {
+    const fixture = montar(api());
+    fixture.componentInstance.aba.set(5);
+    fixture.detectChanges();
+    const linhas = (fixture.nativeElement as HTMLElement).querySelectorAll('table.mensal tbody tr');
+    expect(linhas).toHaveLength(12);
+    expect(linhas[11].textContent).toContain('12/2026');
+  });
+
+  it('exportarCsvBaixaComOPeriodoEOAgrupamento', () => {
+    const fake = api();
+    const fixture = montar(fake);
+    fixture.componentInstance.filtrar('2026-11-01', '2026-11-23');
+    fixture.componentInstance.exportarFrequencia('aluno');
+    expect(fake.baixarCsv).toHaveBeenCalledWith('frequencia', { agrupar: 'aluno', de: '2026-11-01', ate: '2026-11-23' });
+    expect(salvar).toHaveBeenCalledWith(expect.any(Blob), 'frequencia-aluno.csv');
   });
 });
