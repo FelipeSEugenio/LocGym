@@ -22,7 +22,9 @@ function api(sobrescrever: Partial<Record<'financeiro' | 'frequencia', unknown>>
     frequencia: vi.fn().mockImplementation((agrupar: Agrupamento) => of({
       ...VAZIO, agrupar,
       linhas: agrupar === 'horario'
-        ? [{ horarioId: null, diaSemana: null, inicio: null, fim: null, tipo: 'Sem aula (livre)', aulas: null, presencas: 3,
+        ? [{ horarioId: 'h1', diaSemana: 1, inicio: '07:00', fim: '08:00', tipo: 'Gi — manhã', aulas: 5, presencas: 37,
+            mediaPorAula: 7.4, pontualidadePct: 81.1 },
+          { horarioId: null, diaSemana: null, inicio: null, fim: null, tipo: 'Sem aula (livre)', aulas: null, presencas: 3,
             mediaPorAula: null, pontualidadePct: null }]
         : [],
     })),
@@ -66,5 +68,9 @@ describe('Relatorios', () => {
     const linha = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tr'))
       .find((tr) => tr.textContent?.includes('Sem aula (livre)'));
     expect(linha?.textContent).toContain('—');
+    const gi = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tr'))
+      .find((tr) => tr.textContent?.includes('Gi — manhã'));
+    expect(gi?.textContent).toContain('7,4');
+    expect(gi?.textContent).toContain('81,1%');
   });
 });

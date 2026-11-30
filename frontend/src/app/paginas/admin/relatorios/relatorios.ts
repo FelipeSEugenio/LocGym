@@ -89,7 +89,7 @@ const STATUS_MATRICULA: StatusMatricula[] = ['ATIVA', 'PENDENTE', 'VENCIDA', 'SU
             @for (h of porHorario()?.linhas ?? []; track $index) {
               <tr><td>{{ h.diaSemana ? diaSemana[h.diaSemana] + ' ' + h.inicio + ' · ' : '' }}{{ h.tipo }}</td>
                 <td class="num">{{ h.aulas ?? '—' }}</td><td class="num">{{ h.presencas }}</td>
-                <td class="num">{{ h.mediaPorAula ?? '—' }}</td><td class="num">{{ pct(h.pontualidadePct) }}</td></tr>
+                <td class="num">{{ num(h.mediaPorAula) }}</td><td class="num">{{ pct(h.pontualidadePct) }}</td></tr>
             } @empty { <tr><td colspan="5">Sem presenças no período.</td></tr> }
           </tbody>
         </table>
@@ -100,7 +100,7 @@ const STATUS_MATRICULA: StatusMatricula[] = ['ATIVA', 'PENDENTE', 'VENCIDA', 'SU
           <tbody>
             @for (p of porProfessor()?.linhas ?? []; track p.professorId) {
               <tr><td>{{ p.nome }}</td><td class="num">{{ p.aulas }}</td><td class="num">{{ p.presencas }}</td>
-                <td class="num">{{ p.mediaPorAula ?? '—' }}</td><td class="num">{{ pct(p.pontualidadePct) }}</td></tr>
+                <td class="num">{{ num(p.mediaPorAula) }}</td><td class="num">{{ pct(p.pontualidadePct) }}</td></tr>
             } @empty { <tr><td colspan="5">Sem aulas no período.</td></tr> }
           </tbody>
         </table>
@@ -184,6 +184,10 @@ export class Relatorios {
   paginaAlunos(pagina: number): void {
     this.api.frequencia('aluno', this.periodo(), pagina, TAMANHO_ALUNOS)
       .subscribe({ next: (r) => this.porAluno.set(r), error: (e) => this.falhou(e) });
+  }
+
+  num(valor: number | null): string {
+    return valor === null || valor === undefined ? '—' : valor.toLocaleString('pt-BR');
   }
 
   pct(valor: number | null): string {
