@@ -69,7 +69,7 @@ Chave da mensagem: `academia_id` (ou `evento_id`, se o evento não tiver academi
 
 ## Catálogo de tópicos
 
-Os tópicos da Fase 3 são criados na subida (`NewTopic`, 3 partições) pelos módulos donos. `dados` traz só ids, valores e datas — **nunca CPF, e-mail ou nome**. Nenhum consumidor ainda (notificações na Fase 6). A extensão da vigência após um pagamento **não** passa pelo Kafka: acontece na mesma transação (ver [05 — Arquitetura](05-arquitetura.md)).
+Os tópicos da Fase 3 são criados na subida (`NewTopic`, 3 partições) pelos módulos donos. `dados` traz só ids, valores e datas — **nunca CPF, e-mail ou nome**. A extensão da vigência após um pagamento **não** passa pelo Kafka: acontece na mesma transação (ver [05 — Arquitetura](05-arquitetura.md)).
 
 | Tópico | Produtor | `dados` | Consumidores previstos | Fase |
 |---|---|---|---|---|
@@ -86,3 +86,15 @@ Os tópicos da Fase 3 são criados na subida (`NewTopic`, 3 partições) pelos m
 | `checkin.registrado` | frequencia (QR e presença manual) | checkinId, alunoId, aulaId?, horarioId?, data, hora, origem, pontualidade? | notificacao (confirmação), relatorio | ✅ 4 |
 | `checkin.corrigido` | frequencia | checkinAntigoId, checkinNovoId, alunoId, aulaId?, horarioId?, data, hora, origem, pontualidade? | relatorio | ✅ 4 |
 | `checkin.excluido` | frequencia | checkinId, alunoId, motivo | relatorio | ✅ 4 |
+
+## Consumidor: notificações (Fase 6)
+
+O módulo `notificacao` é o primeiro consumidor real.
+
+- **Grupo e tópicos:** grupo `locgym-notificacao`, que lê `pagamento.gerado`, `pagamento.atrasado`, `pagamento.registrado`, `matricula.vencida`, `matricula.renovada` e `checkin.registrado`.
+- **Contexto:** cada mensagem é processada no contexto `sistema` da academia do envelope, sob RLS. Nome e telefone do aluno vêm do banco; o evento continua sem dados pessoais.
+- **Idempotência:** `insert … on conflict (evento_id, canal) do nothing`. Reentregas (at-least-once) não duplicam avisos.
+- **Offset:** confirmado por registro (`ack-mode: record`), só depois que o listener terminou. Um grupo novo lê desde o início (`earliest`), o que é seguro pela idempotência.
+- **Erros:**
+  - envelope malformado ou evento sem os campos esperados: registrado no log e descartado na hora, sem travar a partição;
+  - erro inesperado (ex.: banco fora): 5 novas tentativas, com 2 s entre elas, e então log e próximo registro.

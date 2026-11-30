@@ -198,6 +198,14 @@ erDiagram
 
 Sem tabelas novas: os relatórios leem as tabelas acima sob RLS (ADR-024), e a carga de demonstração grava nelas pelo script `db/demo/carga.sql`, que fica fora das migrations (ADR-025).
 
-## Planejado (Fase 6)
+## Notificações e pagamento online (Fase 6)
 
-`notificacao` — de tenant, com `academia_id` + RLS.
+Tabelas de tenant, com `academia_id` + RLS FORCE.
+
+- **`notificacao`** (V9): um aviso por evento e canal, garantido por `unique (evento_id, canal)`.
+  - Colunas: `aluno_id`, `tipo`, `canal` (IN_APP | WHATSAPP), `destino` (telefone E.164), `mensagem`, `status` (PENDENTE | ENVIADA | FALHOU | DESCARTADA), `tentativas`, `proxima_tentativa`, `ultimo_erro`, `lida_em`.
+  - Índice parcial das pendentes, para o agendador de envio.
+- **`academia.notificacoes_whatsapp`**: opt-in do envio externo.
+- **`pagamento_online`** (V10): o PIX gerado para uma cobrança.
+  - Colunas: `cobranca_id`, `aluno_id`, `provedor`, `id_externo` (único: o webhook chega por ele), `copia_e_cola`, `valor`, `status` (CRIADO | PAGO | EXPIRADO), `expira_em`, `pago_em`.
+  - A função `academia_do_pagamento_online(text)` (security definer, como `vinculos_do_usuario`) devolve só a academia de um `id_externo`. É usada pelo webhook, que chega sem usuário nem academia.

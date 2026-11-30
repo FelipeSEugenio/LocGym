@@ -19,6 +19,14 @@ test('prints do painel admin', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Por forma de pagamento' })).toBeVisible();
   await page.screenshot({ path: `${DESTINO}/relatorio-financeiro.png` });
 
+  await page.getByRole('tab', { name: 'Evasão' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Sem treinar' })).toBeVisible();
+  await page.screenshot({ path: `${DESTINO}/relatorio-evasao.png` });
+
+  await page.getByRole('link', { name: 'Notificações' }).click();
+  await expect(page.locator('.chip', { hasText: 'Falhou' })).toBeVisible();
+  await page.screenshot({ path: `${DESTINO}/notificacoes.png` });
+
   await page.getByRole('link', { name: 'Recepção' }).click();
   await expect(page.getByLabel('Colar código do QR')).toBeVisible();
   await page.screenshot({ path: `${DESTINO}/recepcao.png` });
@@ -31,6 +39,13 @@ test('prints do portal do aluno no celular', async ({ browser }) => {
   await entrar(page, 'atrasado@tatame.example');
   await expect(page.getByText(/Atrasado há/)).toBeVisible();
   await page.screenshot({ path: `${DESTINO}/portal-inicio.png` });
+
+  await page.goto('/aluno/pagamentos');
+  await page.getByRole('button', { name: 'Pagar com PIX' }).click();
+  await expect(page.getByLabel('PIX copia e cola')).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${DESTINO}/portal-pix.png` });
+  await page.keyboard.press('Escape');
 
   await page.goto('/aluno/frequencia');
   await expect(page.getByText(/treinos?/).first()).toBeVisible();

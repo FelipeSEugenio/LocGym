@@ -4,10 +4,10 @@ export const SENHA_DEMO = 'demo1234';
 export const TATAME_NORTE = '00000000-0000-4000-8000-000000000001';
 
 /** Entra pela tela de login e espera a área inicial do perfil (escolhendo a academia se houver mais de uma). */
-export async function entrar(page: Page, email: string, academia?: string): Promise<void> {
+export async function entrar(page: Page, email: string, academia?: string, senha = SENHA_DEMO): Promise<void> {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(SENHA_DEMO);
+  await page.getByLabel('Senha').fill(senha);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForURL(/\/(admin|aluno|selecionar-academia)/);
   if (page.url().includes('selecionar-academia') && academia) {
@@ -34,4 +34,16 @@ export function cpfAleatorio(): string {
   const d1 = dv(base);
   const d2 = dv([...base, d1]);
   return [...base, d1, d2].join('');
+}
+
+/** Cliente da API já com token e contexto (academia + perfil). */
+export async function api(request: APIRequestContext, email: string, academia: string, perfil: 'ADMIN' | 'ALUNO',
+                          senha = SENHA_DEMO) {
+  const r = await request.post('/api/v1/auth/login', { data: { email, senha } });
+  expect(r.ok()).toBeTruthy();
+  const headers = { Authorization: `Bearer ${(await r.json()).accessToken}`, 'X-Academia-Id': academia, 'X-Perfil': perfil };
+  return {
+    get: (url: string) => request.get(url, { headers }),
+    post: (url: string, data: object = {}) => request.post(url, { headers, data }),
+  };
 }

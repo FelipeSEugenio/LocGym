@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/FelipeSEugenio/LocGym/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeSEugenio/LocGym/actions/workflows/ci.yml)
 
-Sistema web **multi-tenant** de gestão para academias de Jiu-Jitsu: alunos, planos, matrículas com cobrança recorrente, inadimplência, grade de horários, check-in por QR Code, portal do aluno e relatórios. Os dados de cada academia ficam isolados na aplicação **e** no banco.
+Sistema web **multi-tenant** de gestão para academias de Jiu-Jitsu: alunos, planos, matrículas com cobrança recorrente, inadimplência, grade de horários, check-in por QR Code, portal do aluno instalável no celular, pagamento por PIX, avisos por WhatsApp e relatórios. Os dados de cada academia ficam isolados na aplicação **e** no banco.
 
 Projeto de portfólio: um comando sobe tudo (Postgres, Kafka, backend e frontend), com academias de demonstração prontas para explorar.
 
@@ -17,7 +17,10 @@ Projeto de portfólio: um comando sobe tudo (Postgres, Kafka, backend e frontend
 - **Eventos de domínio no Kafka via transactional outbox**: ordem preservada, retry e at-least-once. O backend continua de pé com o Kafka fora do ar.
 - **Cobrança recorrente com recuperação de meses parados** e rotina diária multi-tenant com ShedLock. A inadimplência é derivada, não armazenada.
 - **Check-in por QR Code rotativo assinado** (HMAC-SHA256, renovado a cada 30 s, aceito por 60 s), lido pela câmera na recepção. A escolha da aula e a pontualidade são automáticas.
-- **Portal do aluno mobile-first** e **relatórios** de alunos, matrículas, financeiro e frequência (por dia, aluno, horário e professor). Os relatórios são consultas SQL de leitura sob RLS e os gráficos são SVG, sem biblioteca.
+- **Portal do aluno mobile-first, instalável (PWA)** e **relatórios** de alunos, matrículas, financeiro, frequência (por dia, aluno, horário e professor), risco de evasão e evolução mensal, com exportação CSV. Os relatórios são consultas SQL de leitura sob RLS e os gráficos são SVG, sem biblioteca.
+- **Consumidor Kafka idempotente:** eventos de cobrança, pagamento, matrícula e check-in viram avisos no portal e por **WhatsApp Cloud API**, com retentativa. Sem credenciais, os avisos externos vão para o log.
+- **PIX com webhook assinado:** BR Code EMV válido, confirmação por HMAC, idempotente, quitando pelo fluxo normal. O provedor é simulado, atrás de uma porta pronta para um real.
+- **Pronto para publicar:** compose de produção com HTTPS automático (Caddy), perfil `prod` que exige os segredos, Kafka gerenciado por SASL e reset diário da demo. Veja o [guia](docs/10-deploy.md).
 - **Testes em quatro níveis**:
   - unidade;
   - integração com Testcontainers (Postgres e Kafka reais);
@@ -26,9 +29,13 @@ Projeto de portfólio: um comando sobe tudo (Postgres, Kafka, backend e frontend
 
   Tudo roda no GitHub Actions.
 
-| Portal do aluno (celular) | QR Code de check-in | Relatórios |
+| Portal do aluno (celular) | QR Code de check-in | Pagar com PIX |
 |---|---|---|
-| ![Início do portal do aluno](docs/imagens/portal-inicio.png) | ![QR Code do aluno](docs/imagens/portal-qr.png) | ![Relatório de frequência](docs/imagens/relatorios.png) |
+| ![Início do portal do aluno](docs/imagens/portal-inicio.png) | ![QR Code do aluno](docs/imagens/portal-qr.png) | ![PIX no portal](docs/imagens/portal-pix.png) |
+
+| Relatórios | Risco de evasão | Notificações |
+|---|---|---|
+| ![Relatório de frequência](docs/imagens/relatorios.png) | ![Alunos em risco de evasão](docs/imagens/relatorio-evasao.png) | ![Notificações enviadas](docs/imagens/notificacoes.png) |
 
 ## Como rodar
 
@@ -64,6 +71,11 @@ Abra **http://localhost:4200** e entre com um dos logins de demonstração:
 
 A câmera do navegador só funciona em `localhost` ou HTTPS.
 
+**Para testar o PIX e os avisos:**
+1. Entre como `atrasado@tatame.example` e, em **Pagamentos**, use **Pagar com PIX** → **Simular pagamento (demonstração)**. A cobrança fica paga e a matrícula é regularizada.
+2. Em poucos segundos aparece o aviso "Recebemos seu pagamento" no sino. O caminho foi evento → outbox → Kafka → consumidor.
+3. O admin vê tudo em **Notificações**.
+
 **Para criar a sua própria academia:** clique em **Criar minha academia** na tela inicial.
 
 | Variável (`.env`) | Para quê |
@@ -73,6 +85,8 @@ A câmera do navegador só funciona em `localhost` ou HTTPS.
 | `LOCGYM_PERFIS` | `dev,demo` (padrão) carrega a demonstração; `dev` sobe vazio. |
 | `JWT_CHAVE_PRIVADA` (opcional) | Chave RSA (PEM PKCS#8) que assina os tokens. Sem ela, uma chave temporária é gerada a cada subida e as sessões não sobrevivem a reinícios. |
 | `CHECKIN_CHAVE_QR` (opcional) | Chave HMAC do QR de check-in (Base64 de 32 bytes: `openssl rand -base64 32`). Sem ela, uma temporária é gerada a cada subida. |
+| `GATEWAY_SEGREDO_WEBHOOK` (opcional) | Segredo HMAC do webhook de pagamento (≥ 32 caracteres). Sem ele, um temporário é gerado a cada subida. |
+| `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_ID` (opcionais) | WhatsApp Cloud API (template `locgym_aviso`). Sem eles, os avisos externos só aparecem no log. Cada academia liga o envio em **Academia**. |
 
 Parar: `docker compose down`. Os dados ficam nos volumes; `docker compose down -v` apaga tudo.
 
@@ -136,6 +150,8 @@ Para ver a rotina diária agir na hora (perfil `dev`): `POST /api/v1/dev/rotina-
 ├── backend/            Spring Boot (com.locgym.<modulo>/{dominio,aplicacao,infraestrutura,web})
 ├── frontend/           Angular (core/, layout/, componentes/, paginas/)
 ├── e2e/                Playwright (fluxos principais e prints)
+├── deploy/             Caddyfile (HTTPS da demo pública)
+├── docker-compose.prod.yml  sobreposição de produção
 ├── docs/               documentação técnica (01–09), imagens e planejamento
 ├── docker-compose.yml
 └── .github/workflows/  CI
@@ -152,3 +168,4 @@ Para ver a rotina diária agir na hora (perfil `dev`): `POST /api/v1/dev/rotina-
 7. [Eventos](docs/07-eventos.md)
 8. [Roadmap](docs/08-roadmap.md)
 9. [Decisões técnicas](docs/09-decisoes-tecnicas.md)
+10. [Deploy da demonstração pública](docs/10-deploy.md)

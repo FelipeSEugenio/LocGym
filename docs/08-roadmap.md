@@ -7,7 +7,8 @@
 | **3 — Matrículas e pagamentos** | Matrícula, cobrança recorrente com recuperação de meses parados, renovação, suspensão, cancelamento, registro de pagamentos e abono, rotina diária multi-tenant (ShedLock), inadimplência, 10 eventos Kafka; telas de matrículas, cobranças e inadimplência. | ✅ Concluída |
 | **4 — Frequência** | Horários, aulas, QR Code rotativo assinado, tela de recepção, presença manual, correção/exclusão, histórico. Check-in exige aluno ATIVO, matrícula ATIVA e `data_inicio ≤ hoje`; com várias aulas abertas a recepção escolhe; 3 eventos Kafka; telas Agenda, Recepção, Frequência e "Meu QR Code". | ✅ Concluída |
 | **5 — Portal e relatórios** | Portal do aluno mobile-first (início, plano, pagamentos, horários, frequência, QR); dashboard e relatórios (alunos, matrículas, financeiro, frequência por dia/aluno/horário/professor) com gráficos SVG; academias de demonstração carregadas pelo compose; E2E com Playwright no CI; README com prints. | ✅ Concluída |
-| **6 — Evolução** | Notificações e WhatsApp, gateway de pagamento, relatórios avançados, app mobile, **demo pública online** (deploy, HTTPS, Kafka gerenciado, reset de dados de demo). | Próxima |
+| **6 — Evolução** | Avisos por evento do Kafka (portal + WhatsApp Cloud API com retentativa); PIX com BR Code e webhook assinado (provedor simulado); relatórios de evasão, evolução mensal e CSV; PWA instalável; preparação da demo pública (compose de produção com HTTPS via Caddy, perfil `prod` que exige segredos, Kafka gerenciado por SASL, reset diário da demo, [guia de deploy](10-deploy.md)). | ✅ Concluída |
+| **Depois** | Credenciais reais (Meta/WhatsApp, provedor de pagamento com sandbox), publicação da demo num servidor com domínio, app nativo (se a PWA não bastar), preferências de aviso por aluno, conciliação de pagamentos. Dependem de contas e custos. | Futuro |
 
 ## Ideias não adotadas na Fase 3
 
