@@ -42,7 +42,7 @@ describe('InicioAluno', () => {
 
   it('atrasadoMostraDiasEValor', () => {
     const el = montar(VIGENTE, { situacao: { tipo: 'ATRASADO', vencimentoMaisAntigo: '2026-11-19', diasDeAtraso: 4,
-      proxima: { vencimento: '2026-11-19', valor: 180 } } });
+      proxima: { id: 'c9', vencimento: '2026-11-19', valor: 180 } } });
     expect(el.textContent).toContain('Atrasado há 4 dias');
     expect(el.textContent).toMatch(/R\$\s180,00/);
   });

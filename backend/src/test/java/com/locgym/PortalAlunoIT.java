@@ -127,6 +127,7 @@ class PortalAlunoIT {
         assertThat(s.get("vencimentoMaisAntigo").asString()).isEqualTo("2026-10-01");
         assertThat(s.get("diasDeAtraso").asInt()).isEqualTo(53);
         assertThat(s.get("proxima").get("vencimento").asString()).isEqualTo("2026-10-01");
+        assertThat(s.get("proxima").get("id").asString()).isEqualTo(r.corpo().get("itens").get(2).get("id").asString());
         assertThat(r.corpo().get("total").asLong()).isEqualTo(4);
         assertThat(vencimentos(r.corpo().get("itens")))
                 .containsExactly("2026-12-01", "2026-11-01", "2026-10-01", "2026-09-01");

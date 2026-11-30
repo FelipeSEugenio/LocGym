@@ -35,7 +35,8 @@ export interface SituacaoFinanceira {
   tipo: TipoSituacao;
   vencimentoMaisAntigo: string | null;
   diasDeAtraso: number | null;
-  proxima: { vencimento: string; valor: number } | null;
+  /** A cobrança em aberto de menor vencimento: a que o "Pagar com PIX" quita. */
+  proxima: { id: string; vencimento: string; valor: number } | null;
 }
 
 export interface MinhaCobranca {
@@ -81,6 +82,9 @@ export interface MeusCheckins {
 
 export interface FiltroMeusCheckins { de?: string | null; ate?: string | null; pagina: number; tamanho: number }
 
+/** PIX "copia e cola" gerado para uma cobrança; {@code simulavel} nos perfis de demonstração. */
+export interface PixGerado { idExterno: string; copiaECola: string; valor: number; expiraEm: string; simulavel: boolean }
+
 /** Portal do aluno (perfil ALUNO): sempre os dados do próprio usuário logado. */
 @Injectable({ providedIn: 'root' })
 export class PortalApi {
@@ -94,6 +98,12 @@ export class PortalApi {
   }
   horarios(): Observable<HorarioPortal[]> {
     return this.http.get<HorarioPortal[]>('/api/v1/eu/horarios');
+  }
+  gerarPix(cobrancaId: string): Observable<PixGerado> {
+    return this.http.post<PixGerado>(`/api/v1/eu/cobrancas/${cobrancaId}/pix`, {});
+  }
+  simularPagamento(idExterno: string): Observable<{ resultado: string }> {
+    return this.http.post<{ resultado: string }>(`/api/v1/eu/pix/${idExterno}/simular-pagamento`, {});
   }
   checkins(filtro: FiltroMeusCheckins): Observable<MeusCheckins> {
     return this.http.get<MeusCheckins>('/api/v1/eu/checkins', { params: parametros(filtro) });

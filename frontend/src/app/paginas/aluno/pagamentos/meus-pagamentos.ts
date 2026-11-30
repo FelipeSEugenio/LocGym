@@ -1,6 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MinhasCobrancas, PortalApi } from '../../../core/api/portal';
+import { MatDialog } from '@angular/material/dialog';
+import { DialogoPix } from '../../../componentes/dialogo-pix/dialogo-pix';
+import { mensagemDeErro } from '../../../core/api/erros';
+import { MinhaCobranca, MinhasCobrancas, PixGerado, PortalApi } from '../../../core/api/portal';
 import { COR_STATUS, formatarData, formatarMoeda, ROTULO_COBRANCA, ROTULO_FORMA } from '../../admin/rotulos';
 
 const TAMANHO = 12;
@@ -22,7 +25,12 @@ const TAMANHO = 12;
               <div><strong>{{ moeda(c.valor) }}</strong> · vencimento {{ data(c.vencimento) }}
                 <div class="secundario">Período {{ data(c.periodoInicio) }} a {{ data(c.periodoFim) }}
                   @if (c.dataPagamento) { · Paga em {{ data(c.dataPagamento) }} ({{ forma[c.forma!] }}) }</div></div>
-              <span class="chip" [class]="'chip ' + cor[c.status]">{{ rotulo[c.status] }}</span>
+              <span class="acoes-item">
+                <span class="chip" [class]="'chip ' + cor[c.status]">{{ rotulo[c.status] }}</span>
+                @if (c.id === d.situacao.proxima?.id) {
+                  <button mat-flat-button (click)="pagarComPix(c)" [disabled]="gerando()">Pagar com PIX</button>
+                }
+              </span>
             </li>
           }
         </ul>
@@ -35,6 +43,7 @@ const TAMANHO = 12;
     } @else if (erro()) {
       <p class="erro" role="alert">Não foi possível carregar seus pagamentos.</p>
     }
+    @if (erroPix()) { <p class="erro" role="alert">{{ erroPix() }}</p> }
   `,
   styleUrl: '../portal.scss',
   styles: `
@@ -42,10 +51,12 @@ const TAMANHO = 12;
     .situacao.ok { background: #e6f4ea; color: #1e6b34; }
     .situacao.atencao { background: #fff4e5; color: #8a4b00; }
     .situacao.alerta { background: #fdecea; color: #b3261e; }
+    .acoes-item { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   `,
 })
 export class MeusPagamentos {
   private readonly portal = inject(PortalApi);
+  private readonly dialogo = inject(MatDialog);
   protected readonly rotulo = ROTULO_COBRANCA;
   protected readonly cor = COR_STATUS;
   protected readonly forma = ROTULO_FORMA;
@@ -55,6 +66,8 @@ export class MeusPagamentos {
   readonly dados = signal<MinhasCobrancas | null>(null);
   readonly pagina = signal(0);
   readonly erro = signal(false);
+  readonly erroPix = signal<string | null>(null);
+  readonly gerando = signal(false);
   readonly paginas = computed(() => {
     const d = this.dados();
     return d && d.tamanho > 0 ? Math.max(1, Math.ceil(d.total / d.tamanho)) : 1;
@@ -75,6 +88,22 @@ export class MeusPagamentos {
 
   constructor() {
     this.ir(0);
+  }
+
+  pagarComPix(c: MinhaCobranca): void {
+    this.gerando.set(true);
+    this.erroPix.set(null);
+    this.portal.gerarPix(c.id).subscribe({
+      next: (pix) => {
+        this.gerando.set(false);
+        this.dialogo.open<DialogoPix, PixGerado, string>(DialogoPix, { data: pix, maxWidth: '95vw' }).afterClosed()
+          .subscribe((r) => { if (r === 'pago') this.ir(this.pagina()); });
+      },
+      error: (e) => {
+        this.gerando.set(false);
+        this.erroPix.set(mensagemDeErro(e, 'Não foi possível gerar o PIX.'));
+      },
+    });
   }
 
   ir(pagina: number): void {

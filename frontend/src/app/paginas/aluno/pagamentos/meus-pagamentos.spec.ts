@@ -1,10 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { MinhasCobrancas, PortalApi } from '../../../core/api/portal';
 import { MeusPagamentos } from './meus-pagamentos';
 
 const PAGINA: MinhasCobrancas = {
-  situacao: { tipo: 'PENDENTE', vencimentoMaisAntigo: null, diasDeAtraso: null, proxima: { vencimento: '2026-11-28', valor: 180 } },
+  situacao: { tipo: 'PENDENTE', vencimentoMaisAntigo: null, diasDeAtraso: null, proxima: { id: 'c2', vencimento: '2026-11-28', valor: 180 } },
   itens: [
     { id: 'c2', vencimento: '2026-11-28', periodoInicio: '2026-11-28', periodoFim: '2026-12-28', valor: 180, status: 'PENDENTE',
       dataPagamento: null, forma: null },
@@ -30,5 +31,24 @@ describe('MeusPagamentos', () => {
     const proxima = Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Próxima'))!;
     proxima.click();
     expect(cobrancas).toHaveBeenLastCalledWith(1, expect.any(Number));
+  });
+
+  it('pagarComPixSoNaProximaEAbreODialogo', () => {
+    const cobrancas = vi.fn().mockReturnValue(of(PAGINA));
+    const pix = { idExterno: 'X', copiaECola: '000201', valor: 180, expiraEm: '2026-11-30T18:30:00Z', simulavel: true };
+    const gerarPix = vi.fn().mockReturnValue(of(pix));
+    const dialogo = { open: vi.fn(() => ({ afterClosed: () => of('pago') })) };
+    TestBed.configureTestingModule({ imports: [MeusPagamentos], providers: [{ provide: PortalApi, useValue: { cobrancas, gerarPix } }] });
+    TestBed.overrideProvider(MatDialog, { useValue: dialogo });
+    const fixture = TestBed.createComponent(MeusPagamentos);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const botoes = Array.from(el.querySelectorAll('button')).filter((b) => b.textContent?.includes('Pagar com PIX'));
+    expect(botoes).toHaveLength(1);
+    botoes[0].click();
+    expect(gerarPix).toHaveBeenCalledWith('c2');
+    expect(dialogo.open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: pix }));
+    expect(cobrancas).toHaveBeenCalledTimes(2);
   });
 });
