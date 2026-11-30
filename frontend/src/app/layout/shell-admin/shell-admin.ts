@@ -59,6 +59,7 @@ export class ShellAdmin {
     { rota: 'recepcao', rotulo: 'Recepção', icone: 'qr_code_scanner' },
     { rota: 'frequencia', rotulo: 'Frequência', icone: 'how_to_reg' },
     { rota: 'relatorios', rotulo: 'Relatórios', icone: 'bar_chart' },
+    { rota: 'notificacoes', rotulo: 'Notificações', icone: 'notifications' },
     { rota: 'administradores', rotulo: 'Administradores', icone: 'admin_panel_settings' },
     { rota: 'academia', rotulo: 'Academia', icone: 'store' },
   ];

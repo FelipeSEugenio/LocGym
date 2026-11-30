@@ -81,3 +81,31 @@ export const ROTULO_STATUS_CHECKIN: Record<string, string> = {
   CORRIGIDO: 'Corrigido',
   EXCLUIDO: 'Excluído',
 };
+
+export const ROTULO_STATUS_NOTIFICACAO: Record<string, string> = {
+  PENDENTE: 'Pendente',
+  ENVIADA: 'Enviada',
+  FALHOU: 'Falhou',
+  DESCARTADA: 'Descartada',
+};
+
+export const COR_NOTIFICACAO: Record<string, string> = { PENDENTE: 'atencao', ENVIADA: 'ok', FALHOU: 'alerta', DESCARTADA: 'neutro' };
+
+export const ROTULO_CANAL: Record<string, string> = { IN_APP: 'No portal', WHATSAPP: 'WhatsApp' };
+
+export const ROTULO_TIPO_NOTIFICACAO: Record<string, string> = {
+  COBRANCA_GERADA: 'Cobrança gerada',
+  COBRANCA_ATRASADA: 'Cobrança atrasada',
+  PAGAMENTO_CONFIRMADO: 'Pagamento confirmado',
+  MATRICULA_VENCIDA: 'Matrícula vencida',
+  MATRICULA_RENOVADA: 'Matrícula renovada',
+  CHECKIN_CONFIRMADO: 'Check-in',
+};
+
+const DATA_HORA_SP = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit',
+  year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+/** Instante ISO → "dd/MM/aaaa, HH:mm" em São Paulo. */
+export function formatarDataHora(iso: string | null | undefined): string {
+  return iso ? DATA_HORA_SP.format(new Date(iso)) : '—';
+}
