@@ -71,6 +71,15 @@ class CargaDemoIT {
         assertThat(su.jdbc().queryForObject(
                 "select count(*) from checkin where status in ('CORRIGIDO', 'EXCLUIDO')", Long.class))
                 .isEqualTo(2);
+        assertThat(su.jdbc().queryForObject(
+                "select count(*) from notificacao where tipo = 'COBRANCA_ATRASADA' and canal = 'IN_APP'", Long.class))
+                .isEqualTo(su.jdbc().queryForObject(
+                        "select count(*) from pagamento where academia_id = ? and status = 'ATRASADO'", Long.class,
+                        CargaDemo.TATAME_NORTE));
+        assertThat(su.jdbc().queryForObject("select count(*) from notificacao where status = 'FALHOU'", Long.class))
+                .isEqualTo(1);
+        assertThat(su.jdbc().queryForObject("select count(*) from notificacao where criada_em > now()", Long.class))
+                .isZero();
     }
 
     @Test
@@ -114,6 +123,15 @@ class CargaDemoIT {
             if (d.get("total").asLong() > 0) diasComPresenca++;
         }
         assertThat(diasComPresenca).isGreaterThan(10);
+    }
+
+    @Test
+    void evasaoTemAlunosParaContato() {
+        var admin = entrar("admin@tatame.example", CargaDemo.TATAME_NORTE, "ADMIN");
+        var r = admin.get("/api/v1/relatorios/evasao");
+        assertThat(r.status()).as(r.corpo().toString()).isEqualTo(200);
+        assertThat(r.corpo().size()).isGreaterThanOrEqualTo(2);
+        assertThat(r.corpo().get(0).get("diasSemTreinar").asLong()).isGreaterThanOrEqualTo(25);
     }
 
     @Test

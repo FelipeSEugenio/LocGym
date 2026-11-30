@@ -137,8 +137,10 @@ $f$;
 
 -- Check-ins dos últimos 60 dias: cada aluno ATIVO com matrícula vigente na data vai a algumas aulas da grade
 -- (escolha determinística por hash), chegando de 20 min antes a 15 min depois do início; aos domingos, alguns
--- treinam livre. Nada depois de "agora". Pontualidade com a tolerância de 10 min da academia.
-create or replace function pg_temp.demo_presencas(p_acad uuid, p_hoje date, p_agora timestamp, p_admin uuid, p_assiduo uuid)
+-- treinam livre. Nada depois de "agora". Pontualidade com a tolerância de 10 min da academia. Os "sumidos" pararam
+-- de treinar há 25 dias (aparecem no relatório de risco de evasão).
+create or replace function pg_temp.demo_presencas(p_acad uuid, p_hoje date, p_agora timestamp, p_admin uuid, p_assiduo uuid,
+                                                  p_sumidos uuid[])
     returns void language plpgsql as $f$
 begin
     create temp table demo_presenca (horario_id uuid, data date, aluno_id uuid, hora time(0)) on commit drop;
@@ -158,7 +160,8 @@ begin
                                           when 'VENCIDA' then m.vigente_ate + 10
                                           when 'SUSPENSA' then m.suspensa_desde - 1
                                           else p_hoje - 1000 end) x
-     where x.sorteio < x.frequencia and x.dia + x.hora <= p_agora;
+     where x.sorteio < x.frequencia and x.dia + x.hora <= p_agora
+       and not (x.aluno_id = any(p_sumidos) and x.dia > p_hoje - 25);
 
     insert into demo_presenca
     select null, d.dia, a.id, (time '09:30' + make_interval(mins => abs(hashtext(a.id::text || d.dia)) % 90))::time(0)
@@ -167,6 +170,7 @@ begin
       join matricula m on m.aluno_id = a.id and m.status = 'ATIVA'
      where extract(isodow from d.dia) = 7 and d.dia >= m.data_inicio
        and abs(hashtext(a.id::text || d.dia || 'livre')) % 100 < 20
+       and not (a.id = any(p_sumidos) and d.dia > p_hoje - 25)
        and d.dia + time '11:00' <= p_agora;
 
     insert into aula (id, academia_id, horario_id, data, inicio, fim, professor_id, tipo)
@@ -310,7 +314,8 @@ begin
             'Rua Voluntários da Pátria, 2200', 'São Paulo', 'SP', '02011000', 'ATIVO');
     perform pg_temp.demo_em_dia(tatame, aluno, mensal, 180.00, 1, 3, 20, hoje, -1);
 
-    perform pg_temp.demo_presencas(tatame, hoje, agora, admin_tatame, ana);
+    perform pg_temp.demo_presencas(tatame, hoje, agora, admin_tatame, ana,
+            array[pg_temp.demo_uuid('aluno:' || tatame || ':12'), pg_temp.demo_uuid('aluno:' || tatame || ':17')]);
 
     -- Um registro excluído e um corrigido, como a recepção faria.
     update checkin set status = 'EXCLUIDO', motivo = 'Lançado em duplicidade pela recepção'
@@ -330,6 +335,45 @@ begin
                 (alvo.data + alvo.hora) at time zone 'America/Sao_Paulo', 'MANUAL', 'ATRASADO', 'CORRIGIDO',
                 'Horário lançado errado', alvo.id, admin_tatame);
     end if;
+
+    -- Avisos de exemplo (a carga não passa pelo Kafka, então os avisos que o consumidor criaria vêm prontos):
+    -- atrasos no portal e por WhatsApp (um envio falhou, para o "Reenviar") e pagamentos dos últimos 7 dias.
+    update academia set notificacoes_whatsapp = true where id = tatame;
+    insert into notificacao (id, academia_id, aluno_id, evento_id, tipo, canal, destino, mensagem, status, tentativas,
+                             ultimo_erro, lida_em, criada_em, enviada_em)
+    select pg_temp.demo_uuid('notificacao:' || c.id || ':' || canal), tatame, c.aluno_id,
+           pg_temp.demo_uuid('evento:atraso:' || c.id), 'COBRANCA_ATRASADA', canal,
+           case when canal = 'WHATSAPP' then '+55' || regexp_replace(a.telefone, '\D', '', 'g') end,
+           'Olá, ' || split_part(a.nome, ' ', 1) || '! Sua mensalidade de R$ '
+               || replace(to_char(c.valor, 'FM999990.00'), '.', ',') || ' venceu em ' || to_char(c.vencimento, 'DD/MM')
+               || '. Regularize na recepção para continuar treinando.',
+           case when canal = 'WHATSAPP' and a.id = pg_temp.demo_uuid('aluno:' || tatame || ':22') then 'FALHOU'
+                else 'ENVIADA' end,
+           case when canal = 'WHATSAPP' and a.id = pg_temp.demo_uuid('aluno:' || tatame || ':22') then 1 else 0 end,
+           case when canal = 'WHATSAPP' and a.id = pg_temp.demo_uuid('aluno:' || tatame || ':22')
+                then 'WhatsApp 400: (#131026) Message undeliverable' end,
+           null,
+           (c.vencimento + 1 + time '00:10') at time zone 'America/Sao_Paulo',
+           case when not (canal = 'WHATSAPP' and a.id = pg_temp.demo_uuid('aluno:' || tatame || ':22'))
+                then (c.vencimento + 1 + time '00:11') at time zone 'America/Sao_Paulo' end
+      from pagamento c
+      join aluno a on a.id = c.aluno_id
+      cross join (values ('IN_APP'), ('WHATSAPP')) as canais(canal)
+     where c.status = 'ATRASADO' and c.vencimento < hoje;
+
+    insert into notificacao (id, academia_id, aluno_id, evento_id, tipo, canal, mensagem, status, lida_em, criada_em,
+                             enviada_em)
+    select pg_temp.demo_uuid('notificacao:pago:' || c.id), tatame, c.aluno_id, pg_temp.demo_uuid('evento:pago:' || c.id),
+           'PAGAMENTO_CONFIRMADO', 'IN_APP',
+           'Olá, ' || split_part(a.nome, ' ', 1) || '! Recebemos seu pagamento de R$ '
+               || replace(to_char(c.valor, 'FM999990.00'), '.', ',') || '. Obrigado!',
+           'ENVIADA',
+           case when c.data_pagamento < hoje - 3 then (c.data_pagamento + time '20:00') at time zone 'America/Sao_Paulo' end,
+           (c.data_pagamento + time '10:00') at time zone 'America/Sao_Paulo',
+           (c.data_pagamento + time '10:00') at time zone 'America/Sao_Paulo'
+      from pagamento c
+      join aluno a on a.id = c.aluno_id
+     where c.status = 'PAGO' and c.data_pagamento between hoje - 7 and hoje - 1;
 
     -- ===== Equipe Litoral (pequena; mostra o isolamento entre academias) =====
     insert into academia (id, nome, cnpj, endereco, cidade, estado, cep, telefone, email, status)
@@ -359,6 +403,6 @@ begin
             perform pg_temp.demo_em_dia(litoral, aluno, plano, 150.00, 1, 1 + i % 4, 2 + i * 4, hoje, -1);
         end if;
     end loop;
-    perform pg_temp.demo_presencas(litoral, hoje, agora, multi, null);
+    perform pg_temp.demo_presencas(litoral, hoje, agora, multi, null, array[]::uuid[]);
 end
 $demo$;
