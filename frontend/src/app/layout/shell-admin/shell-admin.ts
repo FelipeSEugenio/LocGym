@@ -48,6 +48,7 @@ export class ShellAdmin {
   private readonly contexto = inject(ContextoService);
 
   readonly menu = [
+    { rota: 'dashboard', rotulo: 'Dashboard', icone: 'dashboard' },
     { rota: 'alunos', rotulo: 'Alunos', icone: 'group' },
     { rota: 'professores', rotulo: 'Professores', icone: 'sports_martial_arts' },
     { rota: 'planos', rotulo: 'Planos', icone: 'sell' },
@@ -57,6 +58,7 @@ export class ShellAdmin {
     { rota: 'agenda', rotulo: 'Agenda', icone: 'calendar_month' },
     { rota: 'recepcao', rotulo: 'Recepção', icone: 'qr_code_scanner' },
     { rota: 'frequencia', rotulo: 'Frequência', icone: 'how_to_reg' },
+    { rota: 'relatorios', rotulo: 'Relatórios', icone: 'bar_chart' },
     { rota: 'administradores', rotulo: 'Administradores', icone: 'admin_panel_settings' },
     { rota: 'academia', rotulo: 'Academia', icone: 'store' },
   ];

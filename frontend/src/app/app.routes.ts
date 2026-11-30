@@ -40,7 +40,9 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/shell-admin/shell-admin').then((m) => m.ShellAdmin),
     title: 'LocGym — Painel',
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'alunos' },
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: 'dashboard', loadComponent: () => import('./paginas/admin/dashboard/dashboard').then((m) => m.Dashboard) },
+      { path: 'relatorios', loadComponent: () => import('./paginas/admin/relatorios/relatorios').then((m) => m.Relatorios) },
       { path: 'alunos', loadComponent: () => import('./paginas/admin/alunos/alunos-lista').then((m) => m.AlunosLista) },
       { path: 'alunos/novo', loadComponent: () => import('./paginas/admin/alunos/aluno-form').then((m) => m.AlunoForm) },
       { path: 'alunos/:id', loadComponent: () => import('./paginas/admin/alunos/aluno-form').then((m) => m.AlunoForm) },

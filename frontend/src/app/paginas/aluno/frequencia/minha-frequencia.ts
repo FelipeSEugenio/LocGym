@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { mensagemDeErro } from '../../../core/api/erros';
 import { MeuCheckin, MeusCheckins, PortalApi } from '../../../core/api/portal';
 import { hojeEmSaoPaulo, somarDias } from '../../../core/tempo/hoje';
 import { formatarData, ROTULO_PONTUALIDADE } from '../../admin/rotulos';
@@ -88,7 +89,7 @@ export class MinhaFrequencia {
         this.itens.set(pagina === 0 ? r.itens : [...this.itens(), ...r.itens]);
         this.erro.set(null);
       },
-      error: (e) => this.erro.set(e?.error?.detail ?? 'Não foi possível carregar sua frequência.'),
+      error: (e) => this.erro.set(mensagemDeErro(e, 'Não foi possível carregar sua frequência.')),
     });
   }
 }
