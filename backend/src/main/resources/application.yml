@@ -76,6 +76,15 @@ locgym:
   checkin:
     # Chave HMAC do QR de check-in (Base64, ≥ 32 bytes). Vazia: gera uma temporária a cada subida (só desenvolvimento).
     chave-qr: ${CHECKIN_CHAVE_QR:}
+  notificacao:
+    consumidor-habilitado: true
+    envio-habilitado: true
+    intervalo-envio-ms: 30000
+    whatsapp:
+      # WhatsApp Cloud API (Meta). Sem token e phone id, os avisos externos vão para o log.
+      token: ${WHATSAPP_TOKEN:}
+      phone-id: ${WHATSAPP_PHONE_ID:}
+      template: ${WHATSAPP_TEMPLATE:locgym_aviso}
   outbox:
     relay-habilitado: true
     intervalo-ms: 1000
