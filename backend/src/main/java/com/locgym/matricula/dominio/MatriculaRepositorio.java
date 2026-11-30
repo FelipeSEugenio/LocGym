@@ -30,4 +30,7 @@ public interface MatriculaRepositorio {
 
     /** Busca por trecho do nome do aluno; ordenada pelo nome do aluno. */
     Pagina<MatriculaListada> listar(StatusMatricula statusOuNulo, String buscaOuNulo, int pagina, int tamanho);
+
+    /** Todas as matrículas do aluno (inclusive canceladas), da mais recente para a mais antiga. */
+    List<MatriculaDoAluno> doAluno(UUID alunoId);
 }

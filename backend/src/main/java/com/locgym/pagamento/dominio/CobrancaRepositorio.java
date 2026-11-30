@@ -44,4 +44,10 @@ public interface CobrancaRepositorio {
 
     /** Ordenada por vencimento. */
     Pagina<Cobranca> listar(FiltroCobrancas filtro, int pagina, int tamanho);
+
+    /** Cobranças do aluno em todas as matrículas, da de vencimento mais recente para a mais antiga. */
+    Pagina<Cobranca> doAlunoRecentes(UUID alunoId, int pagina, int tamanho);
+
+    /** Em aberto (PENDENTE/ATRASADO) do aluno em todas as matrículas, por vencimento crescente. */
+    List<Cobranca> emAbertoDoAluno(UUID alunoId);
 }

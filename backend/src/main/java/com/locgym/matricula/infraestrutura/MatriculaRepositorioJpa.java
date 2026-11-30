@@ -4,6 +4,7 @@ import com.locgym.compartilhado.erros.RegraVioladaException;
 import com.locgym.compartilhado.paginacao.Pagina;
 import com.locgym.compartilhado.tenancy.TenantContext;
 import com.locgym.matricula.dominio.Matricula;
+import com.locgym.matricula.dominio.MatriculaDoAluno;
 import com.locgym.matricula.dominio.MatriculaListada;
 import com.locgym.matricula.dominio.MatriculaRepositorio;
 import com.locgym.matricula.dominio.Periodo;
@@ -126,6 +127,23 @@ class MatriculaRepositorioJpa implements MatriculaRepositorio {
                         StatusMatricula.valueOf(rs.getString("status"))),
                 argsPagina.toArray());
         return new Pagina<>(itens, pagina, tamanho, total == null ? 0 : total);
+    }
+
+    @Override
+    public List<MatriculaDoAluno> doAluno(UUID alunoId) {
+        return jdbc.query("""
+                select m.id, m.status, m.data_inicio, m.vigente_ate, p.nome as plano_nome, m.valor, m.periodicidade,
+                       m.suspensa_desde, m.motivo
+                  from matricula m join plano p on p.id = m.plano_id
+                 where m.aluno_id = ?
+                 order by m.data_inicio desc, m.criado_em desc
+                """,
+                (rs, i) -> new MatriculaDoAluno(rs.getObject("id", UUID.class),
+                        StatusMatricula.valueOf(rs.getString("status")), rs.getObject("data_inicio", LocalDate.class),
+                        rs.getObject("vigente_ate", LocalDate.class), rs.getString("plano_nome"),
+                        rs.getBigDecimal("valor"), rs.getString("periodicidade"),
+                        rs.getObject("suspensa_desde", LocalDate.class), rs.getString("motivo")),
+                alunoId);
     }
 
     /** {@code %} e {@code _} digitados pelo usuário são literais, não curingas. */

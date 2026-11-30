@@ -41,4 +41,9 @@ interface CobrancaJpaDados extends JpaRepository<CobrancaJpa, UUID>, JpaSpecific
              order by c.vencimento, c.id
             """)
     List<CobrancaJpa> pendentesVencidas(LocalDate hoje, Collection<UUID> ignoradas);
+
+    List<CobrancaJpa> findByAlunoIdAndStatusInOrderByVencimentoAscIdAsc(UUID alunoId, Collection<StatusCobranca> status);
+
+    org.springframework.data.domain.Page<CobrancaJpa> findByAlunoId(UUID alunoId,
+            org.springframework.data.domain.Pageable pagina);
 }
