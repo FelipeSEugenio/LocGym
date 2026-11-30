@@ -126,6 +126,16 @@ describe('Recepcao', () => {
     expect(checkin).toHaveBeenCalledWith('colado', null);
   });
 
+  it('enviarOFormularioDoCodigoColadoRegistraSemRecarregarAPagina', () => {
+    const { fixture, comp, checkin } = montar([]);
+    comp.tokenDigitado.setValue('colado');
+    const form = (fixture.nativeElement as HTMLElement).querySelector('form.colar') as HTMLFormElement;
+    const envio = new Event('submit', { cancelable: true });
+    form.dispatchEvent(envio);
+    expect(checkin).toHaveBeenCalledWith('colado', null);
+    expect(envio.defaultPrevented).toBe(true);
+  });
+
   it('semCameraMostraAviso', () => {
     const { fixture, comp } = montar([]);
     comp.semCamera.set(true);
