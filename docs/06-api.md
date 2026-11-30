@@ -81,12 +81,28 @@
 | POST | `/api/v1/checkins/{id}/corrigir` | `{data, hora, horarioId?, motivo}` → 201 com o novo registro. 409 `CHECKIN_NAO_ATIVO`, `CHECKIN_FORA_DO_PRAZO`, `CHECKIN_DUPLICADO`. Auditado. |
 | POST | `/api/v1/checkins/{id}/excluir` | `{motivo}` → 204. 409 `CHECKIN_NAO_ATIVO`, `CHECKIN_FORA_DO_PRAZO`. Auditado. |
 
+### Relatórios (Fase 5)
+
+| Método | Caminho | Descrição |
+|---|---|---|
+| GET | `/api/v1/relatorios/indicadores` | Situação de hoje: alunos por status, matrículas por status, inadimplentes, cobranças pendentes e atrasadas, recebido no mês, check-ins hoje e a série dos últimos 30 dias. |
+| GET | `/api/v1/relatorios/financeiro?de&ate` | Recebidos no período (padrão: mês corrente), por forma e por dia, com os dias sem recebimento em zero; pendentes e atrasadas são a situação atual. |
+| GET | `/api/v1/relatorios/frequencia?agrupar=dia\|aluno\|horario\|professor&de&ate&pagina&tamanho` | Só check-ins ATIVOS (padrão: últimos 30 dias). Por horário e por professor usam a cópia guardada na aula; os livres têm linha própria no agrupamento por horário. Paginação só em `aluno`. |
+
+Período: `de` e `ate` inclusivos, até 366 dias; fora disso, 400 `PERIODO_INVALIDO`. Agrupamento desconhecido: 400 `AGRUPAMENTO_INVALIDO`.
+
 ## Rotas do aluno (`X-Perfil: ALUNO`)
 
 | Método | Caminho | Descrição |
 |---|---|---|
 | GET | `/api/v1/eu/aluno` | "Meus dados" na academia ativa (somente leitura). Aluno INATIVO consulta; CANCELADO perde o acesso. |
 | GET | `/api/v1/eu/qr-checkin` | `{token, expiraEm}` — token do QR de check-in (válido por 60 s; o portal renova a cada 30 s). |
+| GET | `/api/v1/eu/matriculas` | `{vigente, anteriores}`: a matrícula não cancelada (plano, valor e periodicidade da matrícula, `vigenteAte` = vencimento) e as canceladas. |
+| GET | `/api/v1/eu/cobrancas?pagina&tamanho` | Cobranças de todas as matrículas, vencimento mais recente primeiro, e `situacao`: `ATRASADO` (vencimento mais antigo e dias de atraso), `PENDENTE` (vence em até 7 dias) ou `EM_DIA`, com a próxima em aberto. |
+| GET | `/api/v1/eu/horarios` | Grade ATIVA da academia, por dia e início. |
+| GET | `/api/v1/eu/checkins?de&ate&pagina&tamanho` | Check-ins ATIVOS do aluno (padrão: últimos 30 dias) e `resumo {total, comAula, pontuais}` do período. |
+
+Nenhuma rota `/eu/*` recebe id de aluno: o aluno é sempre o do usuário logado na academia do contexto.
 
 ## Operacionais
 
