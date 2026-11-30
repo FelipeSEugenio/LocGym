@@ -4,11 +4,11 @@
 -- de chaves fixas (md5), então duas cargas em bancos diferentes geram os mesmos ids.
 -- ${senha_hash} é substituído pelo CargaDemo pelo hash BCrypt da senha pública de demonstração.
 
-create function pg_temp.demo_uuid(chave text) returns uuid language sql immutable
+create or replace function pg_temp.demo_uuid(chave text) returns uuid language sql immutable
 as $f$ select md5('locgym-demo:' || chave)::uuid $f$;
 
 -- CPF válido (dígitos verificadores) a partir de um número.
-create function pg_temp.demo_cpf(n int) returns char(11) language plpgsql immutable as $f$
+create or replace function pg_temp.demo_cpf(n int) returns char(11) language plpgsql immutable as $f$
 declare
     base text := lpad((123456000 + n * 7919)::text, 9, '0');
     s int;
@@ -28,7 +28,7 @@ begin
 end
 $f$;
 
-create function pg_temp.demo_usuario(p_email text, p_nome text, p_senha text) returns uuid language plpgsql as $f$
+create or replace function pg_temp.demo_usuario(p_email text, p_nome text, p_senha text) returns uuid language plpgsql as $f$
 begin
     insert into usuario (id, email, nome, senha_hash, deve_trocar_senha)
     values (pg_temp.demo_uuid('usuario:' || p_email), p_email, p_nome, p_senha, false)
@@ -37,7 +37,7 @@ begin
 end
 $f$;
 
-create function pg_temp.demo_aluno(p_acad uuid, p_n int, p_nome text, p_email text, p_status text, p_senha text)
+create or replace function pg_temp.demo_aluno(p_acad uuid, p_n int, p_nome text, p_email text, p_status text, p_senha text)
     returns uuid language plpgsql as $f$
 declare
     v_id uuid := pg_temp.demo_uuid('aluno:' || p_acad || ':' || p_n);
@@ -55,7 +55,7 @@ $f$;
 
 -- Matrícula com todos os períodos de p_base até p_vigente_ate quitados (PAGO, ou abono no período p_abono) e,
 -- opcionalmente, a cobrança em aberto do período seguinte (PENDENTE ou ATRASADO), como a rotina diária deixaria.
-create function pg_temp.demo_matricula(p_acad uuid, p_aluno uuid, p_plano uuid, p_valor numeric, p_meses int,
+create or replace function pg_temp.demo_matricula(p_acad uuid, p_aluno uuid, p_plano uuid, p_valor numeric, p_meses int,
                                        p_base date, p_vigente_ate date, p_status text, p_aberta text,
                                        p_suspensa date, p_motivo text, p_hoje date, p_abono int)
     returns uuid language plpgsql as $f$
@@ -103,7 +103,7 @@ $f$;
 
 -- Matrícula ATIVA em dia: começou há p_meses_atras meses no dia p_dia; vigente até o primeiro fim de período depois
 -- de hoje; se o vencimento está a até 7 dias, a cobrança seguinte já existe (PENDENTE), como a rotina geraria.
-create function pg_temp.demo_em_dia(p_acad uuid, p_aluno uuid, p_plano uuid, p_valor numeric, p_meses int,
+create or replace function pg_temp.demo_em_dia(p_acad uuid, p_aluno uuid, p_plano uuid, p_valor numeric, p_meses int,
                                     p_meses_atras int, p_dia int, p_hoje date, p_abono int) returns uuid
     language plpgsql as $f$
 declare
@@ -123,7 +123,7 @@ $f$;
 
 -- Matrícula com a cobrança que venceu por volta de p_vencimento em atraso: ATIVA na carência (10 dias), senão
 -- VENCIDA. O vencimento real é recalculado a partir da data-base (dias 29–31 não existem em todo mês).
-create function pg_temp.demo_atrasada(p_acad uuid, p_aluno uuid, p_plano uuid, p_valor numeric,
+create or replace function pg_temp.demo_atrasada(p_acad uuid, p_aluno uuid, p_plano uuid, p_valor numeric,
                                       p_vencimento date, p_meses_pagos int, p_hoje date) returns uuid
     language plpgsql as $f$
 declare
@@ -138,7 +138,7 @@ $f$;
 -- Check-ins dos últimos 60 dias: cada aluno ATIVO com matrícula vigente na data vai a algumas aulas da grade
 -- (escolha determinística por hash), chegando de 20 min antes a 15 min depois do início; aos domingos, alguns
 -- treinam livre. Nada depois de "agora". Pontualidade com a tolerância de 10 min da academia.
-create function pg_temp.demo_presencas(p_acad uuid, p_hoje date, p_agora timestamp, p_admin uuid, p_assiduo uuid)
+create or replace function pg_temp.demo_presencas(p_acad uuid, p_hoje date, p_agora timestamp, p_admin uuid, p_assiduo uuid)
     returns void language plpgsql as $f$
 begin
     create temp table demo_presenca (horario_id uuid, data date, aluno_id uuid, hora time(0)) on commit drop;
@@ -320,6 +320,7 @@ begin
     select c.id, c.aluno_id, c.aula_id, c.data, c.hora into alvo
       from checkin c
      where c.aluno_id = pg_temp.demo_uuid('aluno:' || tatame || ':4') and c.aula_id is not null and c.status = 'ATIVO'
+       and c.data < hoje   -- hora + 40 min nunca cai no futuro
      order by c.data desc, c.hora desc limit 1;
     if found then
         insert into checkin (id, academia_id, aluno_id, aula_id, data, hora, registrado_em, origem, pontualidade,
