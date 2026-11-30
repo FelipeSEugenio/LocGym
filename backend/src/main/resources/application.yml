@@ -27,6 +27,12 @@ spring:
         max.block.ms: 5000
         request.timeout.ms: 3000
         delivery.timeout.ms: 5000
+    consumer:
+      # grupo novo lê desde o início: reprocessar é seguro (avisos idempotentes por evento e canal)
+      auto-offset-reset: earliest
+    listener:
+      # o offset de cada registro só é confirmado depois que o listener terminou (aviso gravado)
+      ack-mode: record
   jackson:
     time-zone: UTC
   mvc:

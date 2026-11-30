@@ -34,6 +34,12 @@ class ConsultaAcademias implements Academias {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean notificacoesWhatsapp(UUID academiaId) {
+        return academias.porId(academiaId).map(Academia::notificacoesWhatsapp).orElse(false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public int toleranciaPontualidade(UUID academiaId) {
         return academias.porId(academiaId).map(Academia::toleranciaPontualidade)
                 .orElseThrow(() -> new NaoEncontradoException("Academia não encontrada"));

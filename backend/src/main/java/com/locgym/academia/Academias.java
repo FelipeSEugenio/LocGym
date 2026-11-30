@@ -14,4 +14,7 @@ public interface Academias {
 
     /** Minutos de tolerância de pontualidade do check-in. @throws com.locgym.compartilhado.erros.NaoEncontradoException se a academia não existe */
     int toleranciaPontualidade(UUID academiaId);
+
+    /** Se a academia ligou o envio de avisos por WhatsApp (falso se ela não existe). */
+    boolean notificacoesWhatsapp(UUID academiaId);
 }

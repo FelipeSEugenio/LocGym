@@ -12,20 +12,22 @@ public class Academia {
     private StatusAcademia status;
     private ParametrosCobranca parametrosCobranca;
     private int toleranciaPontualidade;
+    private boolean notificacoesWhatsapp;
 
     public static final int TOLERANCIA_PADRAO = 10;
 
     public Academia(UUID id, DadosDaAcademia dados, StatusAcademia status, ParametrosCobranca parametrosCobranca,
-                    int toleranciaPontualidade) {
+                    int toleranciaPontualidade, boolean notificacoesWhatsapp) {
         this.id = Objects.requireNonNull(id);
         this.dados = Objects.requireNonNull(dados);
         this.status = Objects.requireNonNull(status);
         this.parametrosCobranca = Objects.requireNonNull(parametrosCobranca);
         this.toleranciaPontualidade = toleranciaPontualidade;
+        this.notificacoesWhatsapp = notificacoesWhatsapp;
     }
 
     public static Academia nova(DadosDaAcademia dados) {
-        return new Academia(UUID.randomUUID(), dados, StatusAcademia.ATIVA, ParametrosCobranca.PADRAO, TOLERANCIA_PADRAO);
+        return new Academia(UUID.randomUUID(), dados, StatusAcademia.ATIVA, ParametrosCobranca.PADRAO, TOLERANCIA_PADRAO, false);
     }
 
     /** @return {@code true} se algum parâmetro mudou. */
@@ -55,6 +57,15 @@ public class Academia {
         return true;
     }
 
+    /** Liga ou desliga o envio de avisos por WhatsApp. @return {@code true} se mudou. */
+    public boolean alterarNotificacoesWhatsapp(boolean ligado) {
+        if (notificacoesWhatsapp == ligado) {
+            return false;
+        }
+        notificacoesWhatsapp = ligado;
+        return true;
+    }
+
     public void atualizar(DadosDaAcademia novos) {
         this.dados = Objects.requireNonNull(novos);
     }
@@ -73,4 +84,5 @@ public class Academia {
     public StatusAcademia status() { return status; }
     public ParametrosCobranca parametrosCobranca() { return parametrosCobranca; }
     public int toleranciaPontualidade() { return toleranciaPontualidade; }
+    public boolean notificacoesWhatsapp() { return notificacoesWhatsapp; }
 }

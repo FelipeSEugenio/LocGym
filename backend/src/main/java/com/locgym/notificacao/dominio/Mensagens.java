@@ -16,7 +16,16 @@ public final class Mensagens {
 
     private Mensagens() {}
 
+    /** @throws IllegalArgumentException se faltar um campo do evento ou ele estiver em formato inesperado */
     public static String texto(TipoNotificacao tipo, String nome, Map<String, String> dados) {
+        try {
+            return montar(tipo, nome, dados);
+        } catch (NullPointerException | java.time.DateTimeException e) {
+            throw new IllegalArgumentException("Evento sem os dados esperados para " + tipo + ": " + dados.keySet(), e);
+        }
+    }
+
+    private static String montar(TipoNotificacao tipo, String nome, Map<String, String> dados) {
         return switch (tipo) {
             case COBRANCA_GERADA -> "Olá, %s! Sua mensalidade de %s vence em %s."
                     .formatted(nome, moeda(dados.get("valor")), diaMes(dados.get("vencimento")));

@@ -10,6 +10,12 @@ public interface Alunos {
 
     record SituacaoAluno(UUID id, String nome, boolean ativo) {}
 
+    /** Nome e telefone como cadastrados (para avisos). */
+    record Contato(String nome, String telefone) {}
+
+    /** Contato do aluno na academia do contexto. */
+    Optional<Contato> contato(UUID alunoId);
+
     Optional<SituacaoAluno> situacao(UUID alunoId);
 
     /** Nomes dos alunos informados que existem na academia do contexto. */

@@ -37,6 +37,16 @@ class MensagensTest {
     }
 
     @Test
+    void campoAusenteOuInvalidoEhArgumentoInvalido() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                Mensagens.texto(TipoNotificacao.COBRANCA_GERADA, "Ana", Map.of("valor", "10")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("COBRANCA_GERADA");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                Mensagens.texto(TipoNotificacao.MATRICULA_VENCIDA, "Ana", Map.of("vigenteAte", "ontem")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void tipoDoEvento() {
         assertThat(TipoNotificacao.doEvento("pagamento.gerado")).contains(TipoNotificacao.COBRANCA_GERADA);
         assertThat(TipoNotificacao.doEvento("checkin.excluido")).isEmpty();
