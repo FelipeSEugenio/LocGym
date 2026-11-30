@@ -45,11 +45,12 @@ class NotificacoesEnvioIT {
     /** Canal falso: grava os envios e falha quando {@code falha} está definido. */
     static class CanalFalso implements CanalNotificacao {
         final List<String> enviados = new ArrayList<>();
-        FalhaDeEnvio falha;
+        RuntimeException falha;
+        String falharSoPara;
 
         @Override
         public void enviar(String destino, String texto) {
-            if (falha != null) {
+            if (falha != null && (falharSoPara == null || falharSoPara.equals(destino))) {
                 throw falha;
             }
             enviados.add(destino + "|" + texto);
@@ -82,6 +83,7 @@ class NotificacoesEnvioIT {
     void preparar() {
         canal.enviados.clear();
         canal.falha = null;
+        canal.falharSoPara = null;
         http = new ClienteHttp(porta, json);
         admin = novoAdministrador(http);
         ctx = comoAdmin(http, admin);
@@ -149,6 +151,20 @@ class NotificacoesEnvioIT {
         assertThat(l.get("ultimo_erro")).isEqualTo("503 indisponível");
         Instant proxima = ((Timestamp) l.get("proxima_tentativa")).toInstant();
         assertThat(proxima).isBetween(antes.plusSeconds(50), Instant.now().plusSeconds(70));
+    }
+
+    @Test
+    void erroInesperadoNoCanalNaoDesfazOsJaEnviados() {
+        UUID bom = pendente("+5511900000010", 0);
+        UUID ruim = pendente("+5511900000011", 0);
+        canal.falha = new IllegalStateException("conversor quebrado");
+        canal.falharSoPara = "+5511900000011";
+
+        envio.enviarPendentes();
+
+        assertThat(linha(bom).get("status")).isEqualTo("ENVIADA");
+        assertThat(linha(ruim).get("status")).isEqualTo("PENDENTE");
+        assertThat(linha(ruim).get("tentativas")).isEqualTo(1);
     }
 
     @Test

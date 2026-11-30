@@ -71,6 +71,23 @@ class ResetDemoIT {
     }
 
     @Test
+    void visitanteNaoTomaOLoginDaDemo() {
+        var admin = adminDemo();
+        var nova = admin.post("/api/v1/academias", com.locgym.apoio.Cenarios.dadosAcademia("Academia do Visitante"));
+        assertThat(nova.status()).as(nova.corpo().toString()).isEqualTo(201);
+        var troca = admin.post("/api/v1/auth/trocar-senha", Map.of("senhaAtual", CargaDemo.SENHA,
+                "novaSenha", "senha-do-visitante-1"));
+        assertThat(troca.status()).as(troca.corpo().toString()).isEqualTo(200);
+
+        reset.resetar();
+
+        var login = http.post("/api/v1/auth/login", Map.of("email", "admin@tatame.example", "senha", CargaDemo.SENHA));
+        assertThat(login.status()).as(login.corpo().toString()).isEqualTo(200);
+        assertThat(contar("select count(*) from refresh_token r join usuario u on u.id = r.usuario_id "
+                + "where u.email = 'admin@tatame.example' and r.revogado_em is null and r.usado_em is null")).isLessThanOrEqualTo(1);
+    }
+
+    @Test
     void naoTocaAcademiaComum() {
         Admin comum = novoAdministrador(http);
         UUID plano = DadosDeTeste.plano(su.jdbc(), comum.academiaId(), "Plano comum");

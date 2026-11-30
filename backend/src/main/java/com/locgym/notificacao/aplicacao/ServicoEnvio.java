@@ -71,6 +71,11 @@ public class ServicoEnvio {
                 enviadas++;
             } catch (FalhaDeEnvio f) {
                 n.falhar(f.getMessage(), f.definitiva(), clock.instant());
+            } catch (RuntimeException e) {
+                // erro inesperado do adaptador: só esta notificação falha (temporária); as já entregues do lote
+                // continuam ENVIADAS — desfazer a transação faria o WhatsApp ser reenviado a cada ciclo
+                log.error("Erro inesperado ao enviar a notificação {}", n.id(), e);
+                n.falhar("Erro inesperado: " + e.getClass().getSimpleName(), false, clock.instant());
             }
             notificacoes.salvar(n);
         }

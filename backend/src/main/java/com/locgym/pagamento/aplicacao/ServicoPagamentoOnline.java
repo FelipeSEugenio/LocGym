@@ -158,19 +158,25 @@ public class ServicoPagamentoOnline {
     }
 
     private ResultadoWebhook confirmar(String idExterno, Instant pagoEm) {
-        PagamentoOnline p = pagamentos.porIdExternoParaAtualizar(idExterno)
+        UUID cobrancaId = pagamentos.cobrancaDoIdExterno(idExterno)
                 .orElseThrow(() -> new NaoEncontradoException("Pagamento não encontrado"));
+        // mesma ordem de travas que gerarPix (cobrança, depois PIX): sem deadlock entre os dois caminhos
+        Cobranca c = cobrancas.porIdParaAtualizar(cobrancaId).orElseThrow();
+        PagamentoOnline p = pagamentos.porIdExternoParaAtualizar(idExterno).orElseThrow();
         if (p.status() == PagamentoOnline.Status.PAGO) {
             return ResultadoWebhook.JA_PROCESSADO;
         }
-        if (!p.vigente(pagoEm)) {
+        if (!p.pagoDentroDaValidade(pagoEm)) {
             p.expirar();
             pagamentos.salvar(p);
+            // dinheiro recebido fora da validade: fica registrado para a conciliação, sem quitar
+            auditoria.registrar(AcaoAuditada.PAGAMENTO_ONLINE_CONFIRMADO, "pagamento_online", p.id(), null,
+                    Map.of("idExterno", idExterno, "provedor", p.provedor(), "resultado", ResultadoWebhook.EXPIRADO.name(),
+                            "pagoEm", pagoEm.toString(), "valor", p.valor().toPlainString()));
             return ResultadoWebhook.EXPIRADO;
         }
         p.confirmar(pagoEm);
         pagamentos.salvar(p);
-        Cobranca c = cobrancas.porIdParaAtualizar(p.cobrancaId()).orElseThrow();
         boolean quitavel = c.status().emAberto() && cobrancas.maisAntigaEmAberto(c.matriculaId())
                 .map(m -> m.id().equals(c.id())).orElse(false);
         ResultadoWebhook resultado = ResultadoWebhook.COBRANCA_JA_QUITADA;

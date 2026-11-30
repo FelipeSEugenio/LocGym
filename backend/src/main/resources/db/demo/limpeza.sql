@@ -34,6 +34,10 @@ begin
 
     -- Usuário sem vínculo restante (vinculos_do_usuario enxerga todas as academias) sai junto. Se ainda houver
     -- referência em outra academia (ex.: aluno CANCELADO), o usuário fica.
+    -- sessões de todos os usuários das academias de demonstração caem, inclusive dos que forem mantidos
+    update refresh_token set revogado_em = now()
+     where usuario_id in (select id from demo_usuarios_reset) and revogado_em is null;
+
     for u in select id from demo_usuarios_reset loop
         if not exists (select 1 from vinculos_do_usuario(u)) then
             begin

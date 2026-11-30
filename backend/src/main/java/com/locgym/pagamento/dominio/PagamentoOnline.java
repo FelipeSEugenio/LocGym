@@ -51,6 +51,11 @@ public class PagamentoOnline {
         return status == Status.CRIADO && agora.isBefore(expiraEm);
     }
 
+    /** O pagamento aconteceu dentro da validade, mesmo que o PIX já tenha sido marcado EXPIRADO depois. */
+    public boolean pagoDentroDaValidade(Instant pagoEm) {
+        return pagoEm.isBefore(expiraEm);
+    }
+
     /** @return {@code false} se já estava pago (confirmação repetida) */
     public boolean confirmar(Instant quando) {
         if (status == Status.PAGO) {

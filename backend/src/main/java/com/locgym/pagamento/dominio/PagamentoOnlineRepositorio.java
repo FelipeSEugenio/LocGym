@@ -15,6 +15,9 @@ public interface PagamentoOnlineRepositorio {
     /** Na academia do contexto, travando a linha até o fim da transação (webhooks simultâneos se enfileiram). */
     Optional<PagamentoOnline> porIdExternoParaAtualizar(String idExterno);
 
+    /** Na academia do contexto, sem travar. */
+    Optional<UUID> cobrancaDoIdExterno(String idExterno);
+
     /** Sem contexto de tenant: só a academia dona do id externo (função security definer). */
     Optional<UUID> academiaDoIdExterno(String idExterno);
 }

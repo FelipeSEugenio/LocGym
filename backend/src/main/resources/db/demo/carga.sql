@@ -32,7 +32,9 @@ create or replace function pg_temp.demo_usuario(p_email text, p_nome text, p_sen
 begin
     insert into usuario (id, email, nome, senha_hash, deve_trocar_senha)
     values (pg_temp.demo_uuid('usuario:' || p_email), p_email, p_nome, p_senha, false)
-    on conflict (email) do nothing;
+    -- no reset, um login de demonstração que sobreviveu (ex.: visitante criou outra academia com ele) volta à
+    -- senha pública; o hash é novo a cada carga
+    on conflict (email) do update set senha_hash = excluded.senha_hash, nome = excluded.nome, deve_trocar_senha = false;
     return (select id from usuario where email = p_email);
 end
 $f$;

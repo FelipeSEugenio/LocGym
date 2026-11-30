@@ -187,6 +187,33 @@ class PagamentoOnlineIT {
     }
 
     @Test
+    void pixReabertoAindaAceitaPagamentoFeitoDentroDaValidade() {
+        UUID[] mc = matriculaPendente(aluno);
+        String idExterno = gerar(portal, mc[1]).texto("idExterno");
+        su.jdbc().update("update pagamento_online set status = 'EXPIRADO', expira_em = now() - interval '1 minute' "
+                + "where id_externo = ?", idExterno);
+        Instant pagoEm = Instant.now().minusSeconds(10 * 60);
+        String corpo = json.writeValueAsString(Map.of("idExterno", idExterno, "status", "PAGO", "pagoEm", pagoEm.toString()));
+
+        assertThat(resultado(corpo)).isEqualTo("CONFIRMADO");
+        assertThat(status("pagamento", mc[1])).isEqualTo("PAGO");
+    }
+
+    @Test
+    void pagamentoForaDaValidadeFicaRegistradoParaConciliacao() {
+        UUID[] mc = matriculaPendente(aluno);
+        String idExterno = gerar(portal, mc[1]).texto("idExterno");
+        su.jdbc().update("update pagamento_online set expira_em = now() - interval '10 minutes' where id_externo = ?",
+                idExterno);
+
+        assertThat(resultado(corpoPago(idExterno))).isEqualTo("EXPIRADO");
+        assertThat(status("pagamento", mc[1])).isEqualTo("PENDENTE");
+        assertThat(su.jdbc().queryForObject("select count(*) from auditoria where acao = 'PAGAMENTO_ONLINE_CONFIRMADO' "
+                + "and academia_id = ? and depois->>'resultado' = 'EXPIRADO' and depois->>'pagoEm' is not null",
+                Integer.class, admin.academiaId())).isEqualTo(1);
+    }
+
+    @Test
     void idExternoDesconhecido404() {
         String corpo = corpoPago("NAOEXISTE");
         assertThat(webhook(corpo, assinatura.assinar(corpo))).isEqualTo(404);
