@@ -1,30 +1,56 @@
 import { Component } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SeletorContexto } from '../seletor-contexto/seletor-contexto';
 
-/** Layout mobile-first do portal do aluno. */
+/** Layout mobile-first do portal do aluno: abas no topo no desktop, barra inferior no celular. */
 @Component({
   selector: 'app-shell-aluno',
-  imports: [MatToolbarModule, RouterLink, RouterLinkActive, RouterOutlet, SeletorContexto],
+  imports: [MatToolbarModule, MatButtonModule, MatIconModule, RouterLink, RouterLinkActive, RouterOutlet, SeletorContexto],
   template: `
     <mat-toolbar color="primary">
       <span>LocGym</span>
       <span class="espaco"></span>
+      <a mat-icon-button routerLink="meus-dados" aria-label="Meus dados"><mat-icon>person</mat-icon></a>
       <app-seletor-contexto />
     </mat-toolbar>
-    <nav class="abas">
-      <a routerLink="meus-dados" routerLinkActive="ativo">Meus dados</a>
-      <a routerLink="meu-qr" routerLinkActive="ativo">Meu QR Code</a>
+    <nav class="abas" aria-label="Portal do aluno">
+      @for (item of menu; track item.rota) {
+        <a [routerLink]="item.rota" routerLinkActive="ativo" [attr.aria-label]="item.rotulo">
+          <mat-icon aria-hidden="true">{{ item.icone }}</mat-icon><span>{{ item.rotulo }}</span>
+        </a>
+      }
     </nav>
     <main class="conteudo"><router-outlet /></main>
   `,
   styles: `
     .espaco { flex: 1; }
     .conteudo { padding: 16px; max-width: 720px; margin: 0 auto; }
-    .abas { display: flex; gap: 16px; padding: 8px 16px; max-width: 720px; margin: 0 auto; }
-    .abas a { text-decoration: none; color: inherit; padding: 4px 0; }
-    .abas .ativo { font-weight: 600; border-bottom: 2px solid currentColor; }
+    .abas { display: flex; gap: 4px; padding: 8px 16px; max-width: 720px; margin: 0 auto; flex-wrap: wrap; }
+    .abas a { text-decoration: none; color: inherit; padding: 6px 10px; display: flex; align-items: center; gap: 6px;
+      border-bottom: 2px solid transparent; }
+    .abas mat-icon { font-size: 20px; width: 20px; height: 20px; }
+    .abas .ativo { font-weight: 600; border-bottom-color: currentColor; }
+    @media (max-width: 599px) {
+      .conteudo { padding-bottom: 88px; }
+      .abas { position: fixed; bottom: 0; left: 0; right: 0; max-width: none; margin: 0; padding: 4px 0;
+        justify-content: space-around; flex-wrap: nowrap; z-index: 10; gap: 0;
+        background: var(--mat-sys-surface, #fff); box-shadow: 0 -1px 4px rgba(0, 0, 0, .15); }
+      .abas a { flex-direction: column; gap: 2px; font-size: 11px; padding: 6px 2px; flex: 1; border-bottom: 0;
+        min-height: 48px; justify-content: center; }
+      .abas .ativo { color: var(--mat-sys-primary, #3f51b5); }
+    }
   `,
 })
-export class ShellAluno {}
+export class ShellAluno {
+  readonly menu = [
+    { rota: 'inicio', rotulo: 'Início', icone: 'home' },
+    { rota: 'plano', rotulo: 'Plano', icone: 'card_membership' },
+    { rota: 'pagamentos', rotulo: 'Pagamentos', icone: 'payments' },
+    { rota: 'horarios', rotulo: 'Horários', icone: 'calendar_month' },
+    { rota: 'frequencia', rotulo: 'Frequência', icone: 'how_to_reg' },
+    { rota: 'meu-qr', rotulo: 'QR Code', icone: 'qr_code_2' },
+  ];
+}

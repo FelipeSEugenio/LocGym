@@ -1,0 +1,84 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MinhasCobrancas, PortalApi } from '../../../core/api/portal';
+import { COR_STATUS, formatarData, formatarMoeda, ROTULO_COBRANCA, ROTULO_FORMA } from '../../admin/rotulos';
+
+const TAMANHO = 12;
+
+/** Situação financeira e cobranças do aluno, mais recentes primeiro. */
+@Component({
+  selector: 'app-meus-pagamentos',
+  imports: [MatButtonModule],
+  template: `
+    <h2>Pagamentos</h2>
+    @if (dados(); as d) {
+      <p class="situacao" [class]="'situacao ' + resumo().classe" role="status">{{ resumo().texto }}</p>
+      @if (d.itens.length === 0) {
+        <p class="vazio">Nenhuma cobrança por enquanto.</p>
+      } @else {
+        <ul class="lista">
+          @for (c of d.itens; track c.id) {
+            <li>
+              <div><strong>{{ moeda(c.valor) }}</strong> · vencimento {{ data(c.vencimento) }}
+                <div class="secundario">Período {{ data(c.periodoInicio) }} a {{ data(c.periodoFim) }}
+                  @if (c.dataPagamento) { · Paga em {{ data(c.dataPagamento) }} ({{ forma[c.forma!] }}) }</div></div>
+              <span class="chip" [class]="'chip ' + cor[c.status]">{{ rotulo[c.status] }}</span>
+            </li>
+          }
+        </ul>
+        <div class="paginacao">
+          <button mat-button (click)="ir(pagina() - 1)" [disabled]="pagina() === 0">Anterior</button>
+          <span>{{ pagina() + 1 }} de {{ paginas() }}</span>
+          <button mat-button (click)="ir(pagina() + 1)" [disabled]="pagina() + 1 >= paginas()">Próxima</button>
+        </div>
+      }
+    } @else if (erro()) {
+      <p class="erro" role="alert">Não foi possível carregar seus pagamentos.</p>
+    }
+  `,
+  styleUrl: '../portal.scss',
+  styles: `
+    .situacao { padding: 12px 16px; border-radius: 8px; font-weight: 500; }
+    .situacao.ok { background: #e6f4ea; color: #1e6b34; }
+    .situacao.atencao { background: #fff4e5; color: #8a4b00; }
+    .situacao.alerta { background: #fdecea; color: #b3261e; }
+  `,
+})
+export class MeusPagamentos {
+  private readonly portal = inject(PortalApi);
+  protected readonly rotulo = ROTULO_COBRANCA;
+  protected readonly cor = COR_STATUS;
+  protected readonly forma = ROTULO_FORMA;
+  protected readonly data = formatarData;
+  protected readonly moeda = formatarMoeda;
+
+  readonly dados = signal<MinhasCobrancas | null>(null);
+  readonly pagina = signal(0);
+  readonly erro = signal(false);
+  readonly paginas = computed(() => {
+    const d = this.dados();
+    return d && d.tamanho > 0 ? Math.max(1, Math.ceil(d.total / d.tamanho)) : 1;
+  });
+
+  readonly resumo = computed(() => {
+    const s = this.dados()?.situacao;
+    if (s?.tipo === 'ATRASADO') {
+      return { classe: 'alerta', texto: `Você tem pagamento atrasado desde ${formatarData(s.vencimentoMaisAntigo)} `
+        + `(${s.diasDeAtraso} ${s.diasDeAtraso === 1 ? 'dia' : 'dias'}). Procure a recepção.` };
+    }
+    if (s?.tipo === 'PENDENTE' && s.proxima) {
+      return { classe: 'atencao', texto: `Próximo pagamento de ${formatarMoeda(s.proxima.valor)} vence em ${formatarData(s.proxima.vencimento)}.` };
+    }
+    return { classe: 'ok', texto: s?.proxima
+      ? `Em dia. Próximo vencimento em ${formatarData(s.proxima.vencimento)}.` : 'Em dia.' };
+  });
+
+  constructor() {
+    this.ir(0);
+  }
+
+  ir(pagina: number): void {
+    this.pagina.set(pagina);
+    this.portal.cobrancas(pagina, TAMANHO).subscribe({ next: (c) => this.dados.set(c), error: () => this.erro.set(true) });
+  }
+}

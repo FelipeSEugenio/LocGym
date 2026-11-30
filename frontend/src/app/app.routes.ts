@@ -70,7 +70,12 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/shell-aluno/shell-aluno').then((m) => m.ShellAluno),
     title: 'LocGym — Aluno',
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'meus-dados' },
+      { path: '', pathMatch: 'full', redirectTo: 'inicio' },
+      { path: 'inicio', loadComponent: () => import('./paginas/aluno/inicio/inicio-aluno').then((m) => m.InicioAluno) },
+      { path: 'plano', loadComponent: () => import('./paginas/aluno/plano/meu-plano').then((m) => m.MeuPlano) },
+      { path: 'pagamentos', loadComponent: () => import('./paginas/aluno/pagamentos/meus-pagamentos').then((m) => m.MeusPagamentos) },
+      { path: 'horarios', loadComponent: () => import('./paginas/aluno/horarios/meus-horarios').then((m) => m.MeusHorarios) },
+      { path: 'frequencia', loadComponent: () => import('./paginas/aluno/frequencia/minha-frequencia').then((m) => m.MinhaFrequencia) },
       { path: 'meus-dados', loadComponent: () => import('./paginas/aluno/meus-dados/meus-dados').then((m) => m.MeusDados) },
       { path: 'meu-qr', loadComponent: () => import('./paginas/aluno/meu-qr/meu-qr').then((m) => m.MeuQr) },
     ],
