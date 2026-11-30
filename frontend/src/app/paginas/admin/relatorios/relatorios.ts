@@ -135,8 +135,8 @@ const STATUS_MATRICULA: StatusMatricula[] = ['ATIVA', 'PENDENTE', 'VENCIDA', 'SU
       }
       @case (4) {
         <p class="nota">Alunos ativos, com matrícula ativa, que não treinam há pelo menos
-          <select class="dias" [value]="dias()" (change)="diasEvasao(+$any($event.target).value)" aria-label="Dias sem treinar">
-            @for (d of opcoesEvasao; track d) { <option [value]="d">{{ d }}</option> }
+          <select class="dias" (change)="diasEvasao(+$any($event.target).value)" aria-label="Dias sem treinar">
+            @for (d of opcoesEvasao; track d) { <option [value]="d" [selected]="d === dias()">{{ d }}</option> }
           </select> dias. Um bom momento para um contato.</p>
         <table class="tabela">
           <thead><tr><th>Aluno</th><th>Telefone</th><th>Plano</th><th>Último treino</th><th class="num">Sem treinar</th></tr></thead>

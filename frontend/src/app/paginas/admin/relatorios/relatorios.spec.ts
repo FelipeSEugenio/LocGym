@@ -98,6 +98,15 @@ describe('Relatorios', () => {
     expect(texto).toContain('22 dias');
   });
 
+  it('seletorDeDiasMostraOLimiteEmUso', () => {
+    const fixture = montar(api());
+    fixture.componentInstance.aba.set(4);
+    fixture.detectChanges();
+    const select = (fixture.nativeElement as HTMLElement).querySelector('select.dias') as HTMLSelectElement;
+    expect(select.value).toBe('14');
+    expect(select.selectedOptions[0].textContent?.trim()).toBe('14');
+  });
+
   it('evasaoComOutroLimiteRecarrega', () => {
     const fake = api();
     const fixture = montar(fake);
