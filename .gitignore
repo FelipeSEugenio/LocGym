@@ -18,3 +18,4 @@ coverage/
 # Ambiente
 .env
 .superpowers/
+build/
