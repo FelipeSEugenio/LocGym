@@ -1,3 +1,4 @@
+import { TelaEntrada } from '../../componentes/tela-entrada/tela-entrada';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,9 +15,9 @@ import { confirmaSenha, senhaMinima } from '../../core/validadores';
 /** Cadastro público: o dono cria sua conta e a primeira academia. */
 @Component({
   selector: 'app-cadastro-administrador',
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, RouterLink, CamposAcademia],
+  imports: [TelaEntrada, ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, RouterLink, CamposAcademia],
   template: `
-    <main class="centro">
+    <app-tela-entrada titulo="Comece pela sua academia." texto="Você cria a conta de administrador e a primeira academia. Depois cadastra planos, professores e alunos.">
       <mat-card appearance="outlined" class="largo">
         <mat-card-header>
           <mat-card-title>Criar minha academia</mat-card-title>
@@ -43,7 +44,7 @@ import { confirmaSenha, senhaMinima } from '../../core/validadores';
           </mat-card-actions>
         </form>
       </mat-card>
-    </main>
+    </app-tela-entrada>
   `,
   styleUrl: '../formularios.scss',
 })
