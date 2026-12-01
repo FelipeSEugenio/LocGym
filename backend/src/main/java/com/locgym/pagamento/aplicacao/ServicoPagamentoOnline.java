@@ -130,7 +130,13 @@ public class ServicoPagamentoOnline {
         if (!"PAGO".equals(dados.path("status").asString(""))) {
             return ResultadoWebhook.IGNORADO;
         }
-        Instant pagoEm = dados.hasNonNull("pagoEm") ? Instant.parse(dados.get("pagoEm").asString()) : clock.instant();
+        Instant pagoEm;
+        try {
+            pagoEm = dados.hasNonNull("pagoEm") ? Instant.parse(dados.get("pagoEm").asString()) : clock.instant();
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new com.locgym.compartilhado.erros.RequisicaoInvalidaException("WEBHOOK_INVALIDO",
+                    "pagoEm deve ser um instante ISO-8601");
+        }
         UUID academiaId = pagamentos.academiaDoIdExterno(idExterno)
                 .orElseThrow(() -> new NaoEncontradoException("Pagamento não encontrado"));
 
@@ -142,6 +148,18 @@ public class ServicoPagamentoOnline {
             TenantContext.limpar();
             anterior.ifPresent(TenantContext::definir);
         }
+    }
+
+    /** Portal do aluno: situação do próprio PIX (o diálogo consulta até ficar PAGO). Outro aluno → 404. */
+    @Transactional(readOnly = true)
+    public PagamentoOnline.Status statusDoPix(String idExterno) {
+        UUID alunoId = alunoDoUsuario();
+        Instant agora = clock.instant();
+        return pagamentos.porIdExterno(idExterno)
+                .filter(p -> p.alunoId().equals(alunoId))
+                .map(p -> p.status() == PagamentoOnline.Status.CRIADO && !p.vigente(agora)
+                        ? PagamentoOnline.Status.EXPIRADO : p.status())
+                .orElseThrow(() -> new NaoEncontradoException("Pagamento não encontrado"));
     }
 
     /** Só nos perfis dev/demo: o aluno simula a confirmação do provedor do próprio PIX. */

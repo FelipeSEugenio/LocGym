@@ -214,6 +214,30 @@ class PagamentoOnlineIT {
     }
 
     @Test
+    void statusDoPixSoDoProprioAluno() {
+        UUID[] mc = matriculaPendente(aluno);
+        String idExterno = gerar(portal, mc[1]).texto("idExterno");
+        assertThat(portal.get("/api/v1/eu/pix/" + idExterno).texto("status")).isEqualTo("CRIADO");
+
+        resultado(corpoPago(idExterno));
+        assertThat(portal.get("/api/v1/eu/pix/" + idExterno).texto("status")).isEqualTo("PAGO");
+
+        String emailOutro = emailUnico("pix");
+        ctx.post("/api/v1/alunos", dadosAluno("Outro Aluno", emailOutro, cpfValido()));
+        var outro = comoAluno(http, emailOutro, admin.academiaId());
+        assertThat(outro.get("/api/v1/eu/pix/" + idExterno).status()).isEqualTo(404);
+    }
+
+    @Test
+    void webhookComPagoEmInvalido400() {
+        UUID[] mc = matriculaPendente(aluno);
+        String idExterno = gerar(portal, mc[1]).texto("idExterno");
+        String corpo = json.writeValueAsString(Map.of("idExterno", idExterno, "status", "PAGO", "pagoEm", "ontem"));
+        assertThat(webhook(corpo, assinatura.assinar(corpo))).isEqualTo(400);
+        assertThat(status("pagamento", mc[1])).isEqualTo("PENDENTE");
+    }
+
+    @Test
     void idExternoDesconhecido404() {
         String corpo = corpoPago("NAOEXISTE");
         assertThat(webhook(corpo, assinatura.assinar(corpo))).isEqualTo(404);

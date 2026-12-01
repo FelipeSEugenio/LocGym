@@ -54,6 +54,12 @@ class PagamentoOnlineJdbc implements PagamentoOnlineRepositorio {
     }
 
     @Override
+    public Optional<PagamentoOnline> porIdExterno(String idExterno) {
+        return jdbc.query("select * from pagamento_online where id_externo = ?", PagamentoOnlineJdbc::linha, idExterno)
+                .stream().findFirst();
+    }
+
+    @Override
     public Optional<UUID> cobrancaDoIdExterno(String idExterno) {
         return jdbc.queryForList("select cobranca_id from pagamento_online where id_externo = ?", UUID.class, idExterno)
                 .stream().findFirst();

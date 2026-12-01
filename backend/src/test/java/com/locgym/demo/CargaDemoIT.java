@@ -131,6 +131,18 @@ class CargaDemoIT {
     }
 
     @Test
+    void demonstracaoListaOsLoginsSemSenha() {
+        var r = http.get("/api/v1/publico/demonstracao");
+        assertThat(r.status()).as(r.corpo().toString()).isEqualTo(200);
+        JsonNode logins = r.corpo().get("logins");
+        assertThat(logins).hasSize(4);
+        assertThat(logins.get(0).get("email").asString()).isEqualTo("admin@tatame.example");
+        assertThat(logins.get(0).get("papel").asString()).isEqualTo("ADMIN");
+        assertThat(logins.get(0).get("descricao").asString()).isNotBlank();
+        assertThat(r.corpo().toString()).doesNotContain(CargaDemo.SENHA);
+    }
+
+    @Test
     void evasaoTemAlunosParaContato() {
         var admin = entrar("admin@tatame.example", CargaDemo.TATAME_NORTE, "ADMIN");
         var r = admin.get("/api/v1/relatorios/evasao");
