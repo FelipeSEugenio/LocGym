@@ -48,9 +48,9 @@ const TAMANHO = 12;
   styleUrl: '../portal.scss',
   styles: `
     .situacao { padding: 12px 16px; border-radius: 8px; font-weight: 500; }
-    .situacao.ok { background: #e6f4ea; color: #1e6b34; }
-    .situacao.atencao { background: #fff4e5; color: #8a4b00; }
-    .situacao.alerta { background: #fdecea; color: #b3261e; }
+    .situacao.ok { background: var(--ok-fundo); color: var(--ok-texto); }
+    .situacao.atencao { background: var(--atencao-fundo); color: var(--atencao-texto); }
+    .situacao.alerta { background: var(--alerta-fundo); color: var(--alerta-texto); }
     .acoes-item { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   `,
 })

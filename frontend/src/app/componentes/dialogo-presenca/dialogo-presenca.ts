@@ -58,7 +58,7 @@ export type DadosDialogoPresenca = { modo: 'presenca' } | { modo: 'correcao'; da
       <button mat-flat-button (click)="confirmar()">{{ dados.modo === 'presenca' ? 'Registrar' : 'Corrigir' }}</button>
     </mat-dialog-actions>
   `,
-  styles: `.campos { display: flex; flex-direction: column; min-width: min(420px, 80vw); } .erro { color: #b3261e; }`,
+  styles: `.campos { display: flex; flex-direction: column; min-width: min(420px, 80vw); } .erro { color: var(--alerta-texto); }`,
 })
 export class DialogoPresenca {
   readonly dados = inject<DadosDialogoPresenca>(MAT_DIALOG_DATA);

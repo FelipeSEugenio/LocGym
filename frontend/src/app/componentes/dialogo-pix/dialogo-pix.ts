@@ -34,8 +34,8 @@ import { formatarDataHora, formatarMoeda } from '../../paginas/admin/rotulos';
     .qr :is(svg) { width: 100%; height: auto; display: block; }
     textarea { width: 100%; font-family: monospace; font-size: 12px; box-sizing: border-box; }
     .dica { font-size: .85em; opacity: .75; }
-    .ok { color: #1e6b34; }
-    .erro { color: #b3261e; }
+    .ok { color: var(--ok-texto); }
+    .erro { color: var(--alerta-texto); }
   `,
 })
 export class DialogoPix {

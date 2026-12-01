@@ -61,11 +61,11 @@ const RECARREGAR_AULAS_MS = 60_000;
     .resultado { flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; border-radius: 8px;
       font-size: 1.2rem; border-left: 8px solid; }
     .resultado strong { font-size: 1.6rem; }
-    .ok { background: #e7f5ea; border-color: #1e7b34; color: #0d3d18; }
-    .alerta { background: #fff4e0; border-color: #b26a00; color: #4a2c00; }
+    .ok { background: var(--ok-fundo); border-color: var(--ok-texto); color: var(--ok-texto); }
+    .alerta { background: var(--atencao-fundo); border-color: var(--atencao-texto); color: var(--atencao-texto); }
     .resultado.alerta .alerta { background: none; }
-    .erro { background: #fdecea; border-color: #b3261e; color: #5c0f0a; }
-    .aviso { background: #fff4e0; padding: 8px 12px; border-radius: 4px; }
+    .erro { background: var(--alerta-fundo); border-color: var(--alerta-texto); color: var(--alerta-texto); }
+    .aviso { background: var(--atencao-fundo); padding: 8px 12px; border-radius: 4px; }
     .colar { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-top: 16px; }
     .campo { width: min(480px, 100%); }
   `,

@@ -47,9 +47,9 @@ import { diaDaSemanaIso, proximaAula } from '../proxima-aula';
   styleUrl: '../portal.scss',
   styles: `
     .situacao { margin: 12px 0 0; font-weight: 500; }
-    .situacao.ok { color: #1e6b34; }
-    .situacao.atencao { color: #8a4b00; }
-    .situacao.alerta { color: #b3261e; }
+    .situacao.ok { color: var(--ok-texto); }
+    .situacao.atencao { color: var(--atencao-texto); }
+    .situacao.alerta { color: var(--alerta-texto); }
     .blocos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
     .numero { font-size: 28px; font-weight: 600; }
     .numero.pequeno { font-size: 18px; }

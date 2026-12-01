@@ -9,13 +9,13 @@ h2 { margin: 8px 0 16px; }
 
 .vazio { opacity: .75; padding: 16px 0; }
 
-.erro { color: #b3261e; }
+.erro { color: var(--alerta-texto); }
 
 .chip { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .85em; font-weight: 500; white-space: nowrap; }
-.chip.ok { background: #e6f4ea; color: #1e6b34; }
-.chip.atencao { background: #fff4e5; color: #8a4b00; }
-.chip.alerta { background: #fdecea; color: #b3261e; }
-.chip.neutro { background: #eceff1; color: #455a64; }
+.chip.ok { background: var(--ok-fundo); color: var(--ok-texto); }
+.chip.atencao { background: var(--atencao-fundo); color: var(--atencao-texto); }
+.chip.alerta { background: var(--alerta-fundo); color: var(--alerta-texto); }
+.chip.neutro { background: var(--neutro-fundo); color: var(--neutro-texto); }
 
 .lista { list-style: none; padding: 0; margin: 0; }
 .lista > li { padding: 12px 0; border-bottom: 1px solid rgba(0, 0, 0, .08); display: flex; justify-content: space-between;

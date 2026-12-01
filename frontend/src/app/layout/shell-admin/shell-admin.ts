@@ -39,7 +39,7 @@ import { SeletorContexto } from '../seletor-contexto/seletor-contexto';
     .conteiner { height: calc(100dvh - 64px); }
     mat-sidenav { width: 220px; }
     .conteudo { padding: 24px; }
-    .aviso { background: #fff4e5; color: #663c00; padding: 8px 24px; }
+    .aviso { background: var(--atencao-fundo); color: var(--atencao-texto); padding: 8px 24px; }
     .ativo { font-weight: 600; }
   `,
 })
