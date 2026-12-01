@@ -58,13 +58,18 @@ class CargaDemoIT {
         return c;
     }
 
+    long daDemo(String tabela, String coluna) {
+        return su.jdbc().queryForObject("select count(*) from " + tabela + " where " + coluna + " in (?, ?)", Long.class,
+                CargaDemo.TATAME_NORTE, CargaDemo.EQUIPE_LITORAL);
+    }
+
     @Test
     void carregaUmaVez() {
-        Map<String, Long> c = contagens();
-        assertThat(c.get("academia")).isEqualTo(2);
-        assertThat(c.get("aluno")).isEqualTo(37);
-        assertThat(c.get("horario")).isEqualTo(15);
-        assertThat(c.get("checkin")).isGreaterThan(200);
+        // só as academias de demonstração: o ResetDemoIT, que divide este contexto, cria academias comuns
+        assertThat(daDemo("academia", "id")).isEqualTo(2);
+        assertThat(daDemo("aluno", "academia_id")).isEqualTo(37);
+        assertThat(daDemo("horario", "academia_id")).isEqualTo(15);
+        assertThat(daDemo("checkin", "academia_id")).isGreaterThan(200);
         assertThat(su.jdbc().queryForObject(
                 "select count(distinct status) from matricula where academia_id = ?", Long.class,
                 CargaDemo.TATAME_NORTE)).isEqualTo(5);
