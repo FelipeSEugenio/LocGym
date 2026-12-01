@@ -76,7 +76,7 @@ import { COR_STATUS, formatarData, formatarMoeda, ROTULO_COBRANCA, ROTULO_FORMA,
     <a mat-button routerLink="/admin/matriculas">Voltar</a>
   `,
   styleUrl: '../listas.scss',
-  styles: `.resumo { margin: 12px 0; max-width: 760px; } .perigo { color: #b3261e; } h2 a { color: inherit; }`,
+  styles: `.resumo { margin: 12px 0; max-width: 760px; } .perigo { color: var(--alerta-texto); } h2 a { color: inherit; }`,
 })
 export class MatriculaDetalhePagina {
   private readonly api = inject(FinanceiroApi);

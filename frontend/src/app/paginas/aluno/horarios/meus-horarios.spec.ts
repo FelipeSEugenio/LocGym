@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import { PortalApi } from '../../../core/api/portal';
 import { MeusHorarios } from './meus-horarios';
 
@@ -27,5 +28,15 @@ describe('MeusHorarios', () => {
     const fixture = TestBed.createComponent(MeusHorarios);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('A academia ainda não publicou a grade');
+  });
+
+  it('erroMostraMensagem', () => {
+    TestBed.configureTestingModule({ imports: [MeusHorarios], providers: [{ provide: PortalApi, useValue: {
+      horarios: () => throwError(() => new HttpErrorResponse({ status: 0 })) } }] });
+    const fixture = TestBed.createComponent(MeusHorarios);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    expect(el.textContent).not.toContain('ainda não publicou');
   });
 });

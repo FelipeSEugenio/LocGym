@@ -1,27 +1,63 @@
-<main class="inicio">
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>LocGym</mat-card-title>
-      <mat-card-subtitle>Gestão para academias de Jiu-Jitsu</mat-card-subtitle>
-    </mat-card-header>
+<header class="faixa">
+  <nav class="topo">
+    <span class="marca"><app-ponteira [graus]="4" [altura]="10" class="logo" /> LocGym</span>
+    <a mat-button routerLink="/login" class="entrar-topo">Entrar</a>
+  </nav>
+  <div class="hero">
+    <div class="texto">
+      <h1>Sua academia em dia, do tatame ao caixa.</h1>
+      <p>Matrículas e mensalidades, presença por QR Code na recepção, avisos para os alunos e relatórios. Cada academia com os seus dados, isolados.</p>
+      <div class="acoes">
+        <a mat-flat-button routerLink="/login">Entrar</a>
+        <a mat-stroked-button routerLink="/criar-academia" class="claro">Criar minha academia</a>
+      </div>
+    </div>
+    <div class="arte" aria-hidden="true">
+      <app-ponteira [graus]="4" [altura]="56" [destaque]="0.38" />
+      <app-ponteira [graus]="2" [altura]="56" [destaque]="0.38" class="segunda" />
+    </div>
+  </div>
+</header>
 
-    <mat-card-content>
-      @switch (estado()) {
-        @case ('online') {
-          <p class="status status--online"><mat-icon>check_circle</mat-icon> Backend online</p>
-        }
-        @case ('indisponivel') {
-          <p class="status status--indisponivel"><mat-icon>error</mat-icon> Backend indisponível</p>
-        }
-        @default {
-          <p class="status">Verificando backend…</p>
-        }
-      }
-    </mat-card-content>
+<main class="conteudo">
+  <section class="recursos">
+    <article class="recurso">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="28" y="4" width="16" height="16" rx="2"/><rect x="4" y="28" width="16" height="16" rx="2"/><rect x="30" y="30" width="5" height="5"/><rect x="38" y="30" width="6" height="6"/><rect x="30" y="38" width="6" height="6" class="destaque"/></svg>
+      <h2>Recepção por QR Code</h2>
+      <p>O aluno mostra o QR no celular e a recepção registra a presença na aula certa, com pontualidade. Quem está atrasado no pagamento aparece com aviso.</p>
+    </article>
+    <article class="recurso">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="10" width="40" height="28" rx="3"/><rect x="4" y="17" width="40" height="5" class="faixa-svg"/><rect x="10" y="28" width="12" height="4" class="destaque"/></svg>
+      <h2>Mensalidades e PIX</h2>
+      <p>Cobrança recorrente com vencimento, carência e inadimplência calculadas sozinhas. O aluno paga com PIX pelo portal e a matrícula se regulariza.</p>
+    </article>
+    <article class="recurso">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="26" width="7" height="16"/><rect x="17" y="18" width="7" height="24"/><rect x="28" y="10" width="7" height="32" class="destaque"/><rect x="39" y="22" width="5" height="20"/></svg>
+      <h2>Relatórios que respondem</h2>
+      <p>Frequência por aula, professor e aluno, quem está sumindo do tatame, quanto entrou no mês e o que está atrasado. Tudo exporta para planilha.</p>
+    </article>
+  </section>
 
-    <mat-card-actions>
-      <a mat-flat-button routerLink="/login">Entrar</a>
-      <a mat-stroked-button routerLink="/criar-academia">Criar minha academia</a>
-    </mat-card-actions>
-  </mat-card>
+  @if (logins().length) {
+    <section class="demo">
+      <h2>Experimente com a academia de demonstração</h2>
+      <p>Todos os logins usam a senha <strong>{{ senhaDemo }}</strong>. Os dados voltam ao estado inicial todos os dias.</p>
+      <ul>
+        @for (l of logins(); track l.email) {
+          <li><code>{{ l.email }}</code><span class="papel">{{ l.papel }}</span><span class="desc">{{ l.descricao }}</span></li>
+        }
+      </ul>
+      <a mat-flat-button routerLink="/login">Entrar na demonstração</a>
+    </section>
+  }
 </main>
+
+<footer class="rodape">
+  <span>LocGym, projeto de portfólio: Angular, Spring Boot, PostgreSQL e Kafka.
+    <a href="https://github.com/FelipeSEugenio/LocGym">Código no GitHub</a></span>
+  @switch (estado()) {
+    @case ('online') { <span class="status status--online"><mat-icon>check_circle</mat-icon> Backend online</span> }
+    @case ('indisponivel') { <span class="status status--indisponivel"><mat-icon>error</mat-icon> Backend indisponível</span> }
+    @default { <span class="status">Verificando backend…</span> }
+  }
+</footer>

@@ -31,7 +31,7 @@ table {
 }
 
 .erro {
-  color: #b3261e;
+  color: var(--alerta-texto);
 }
 
 .chip {
@@ -43,10 +43,10 @@ table {
   white-space: nowrap;
 }
 
-.chip.ok { background: #e6f4ea; color: #1e6b34; }
-.chip.atencao { background: #fff4e5; color: #8a4b00; }
-.chip.alerta { background: #fdecea; color: #b3261e; }
-.chip.neutro { background: #eceff1; color: #455a64; }
+.chip.ok { background: var(--ok-fundo); color: var(--ok-texto); }
+.chip.atencao { background: var(--atencao-fundo); color: var(--atencao-texto); }
+.chip.alerta { background: var(--alerta-fundo); color: var(--alerta-texto); }
+.chip.neutro { background: var(--neutro-fundo); color: var(--neutro-texto); }
 
 .filtros {
   display: flex;

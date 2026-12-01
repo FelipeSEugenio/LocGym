@@ -157,3 +157,13 @@ Spring Boot 4.2, Spring Modulith 2.2, Java 21, PostgreSQL 17, Apache Kafka 4.3 (
 - **Guia:** `docs/10-deploy.md`.
 **Motivo:** publicar exige servidor, domínio e custos, que são decisões do dono do projeto.
 **Consequências:** do repositório até uma URL com HTTPS bastam um servidor com Docker, um registro DNS e um `.env`.
+
+## ADR-032 — Identidade "Ponteira" como tema do Material 3 (aceita, Fase 7)
+**Contexto:** o visual padrão do Material era limpo, mas genérico, e o projeto é um portfólio. Migrar para Tailwind exigiria reescrever formulários, tabelas e diálogos, brigaria com os estilos do Material e arriscaria a acessibilidade e os testes.
+**Decisão:**
+- **Identidade:** a ponta da faixa preta. Grafite `#1B1C21`, vermelho da ponteira `#C8102E` só para ação principal e alerta, azul kimono `#1D3F8F` nos gráficos, Barlow e Barlow Condensed.
+- **Tema:** gerado pelo schematic oficial (`theme-color`), com secundária e neutra-variante em grafite, porque, derivadas do vermelho, tingiam campos e bordas de rosa.
+- **Modo escuro:** `color-scheme: light dark`, que segue o aparelho.
+- **Tokens de estado:** `light-dark()` para ok, atenção, alerta e neutro.
+- **Faixas em grafite:** a barra, o menu e as telas de entrada fixam as variáveis de cor do Material, que descem para os componentes filhos.
+**Consequências:** a mesma base de componentes e testes, com uma marca reconhecível. A ponteira com graus é também um indicador real (a meta de treinos do aluno). A ação principal tem contraste ≥ 4,5:1 nos dois temas.

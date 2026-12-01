@@ -1,3 +1,4 @@
+import { TelaEntrada } from '../../componentes/tela-entrada/tela-entrada';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,9 +14,9 @@ import { confirmaSenha, senhaMinima } from '../../core/validadores';
 
 @Component({
   selector: 'app-trocar-senha',
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [TelaEntrada, ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule],
   template: `
-    <main class="centro">
+    <app-tela-entrada titulo="Defina a sua senha." texto="No primeiro acesso, troque a senha inicial que a academia passou por uma só sua.">
       <mat-card appearance="outlined">
         <mat-card-header>
           <mat-card-title>Defina sua senha</mat-card-title>
@@ -35,7 +36,7 @@ import { confirmaSenha, senhaMinima } from '../../core/validadores';
           <mat-card-actions><button mat-flat-button type="submit">Salvar senha</button></mat-card-actions>
         </form>
       </mat-card>
-    </main>
+    </app-tela-entrada>
   `,
   styleUrl: '../formularios.scss',
 })

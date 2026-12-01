@@ -6,7 +6,11 @@ Sistema web **multi-tenant** de gestão para academias de Jiu-Jitsu: alunos, pla
 
 Projeto de portfólio: um comando sobe tudo (Postgres, Kafka, backend e frontend), com academias de demonstração prontas para explorar.
 
-![Dashboard do painel administrativo](docs/imagens/dashboard.png)
+![Página inicial do LocGym](docs/imagens/inicio.png)
+
+| Painel (claro) | Painel (escuro) |
+|---|---|
+| ![Dashboard do painel administrativo](docs/imagens/dashboard.png) | ![Dashboard no modo escuro](docs/imagens/dashboard-escuro.png) |
 
 ## Destaques
 
@@ -21,6 +25,11 @@ Projeto de portfólio: um comando sobe tudo (Postgres, Kafka, backend e frontend
 - **Consumidor Kafka idempotente:** eventos de cobrança, pagamento, matrícula e check-in viram avisos no portal e por **WhatsApp Cloud API**, com retentativa. Sem credenciais, os avisos externos vão para o log.
 - **PIX com webhook assinado:** BR Code EMV válido, confirmação por HMAC, idempotente, quitando pelo fluxo normal. O provedor é simulado, atrás de uma porta pronta para um real.
 - **Pronto para publicar:** compose de produção com HTTPS automático (Caddy), perfil `prod` que exige os segredos, Kafka gerenciado por SASL e reset diário da demo. Veja o [guia](docs/10-deploy.md).
+- **Identidade própria, "Ponteira":**
+  - vem da ponta da faixa preta: grafite, vermelho da ponteira e os graus brancos, usados no logo e na meta de treinos do aluno;
+  - Barlow Condensed;
+  - modo escuro automático;
+  - tudo como tema do Angular Material 3, sem reescrever componentes.
 - **Testes em quatro níveis**:
   - unidade;
   - integração com Testcontainers (Postgres e Kafka reais);
@@ -29,9 +38,9 @@ Projeto de portfólio: um comando sobe tudo (Postgres, Kafka, backend e frontend
 
   Tudo roda no GitHub Actions.
 
-| Portal do aluno (celular) | QR Code de check-in | Pagar com PIX |
+| Portal do aluno (celular) | Modo escuro | Pagar com PIX |
 |---|---|---|
-| ![Início do portal do aluno](docs/imagens/portal-inicio.png) | ![QR Code do aluno](docs/imagens/portal-qr.png) | ![PIX no portal](docs/imagens/portal-pix.png) |
+| ![Início do portal do aluno](docs/imagens/portal-inicio.png) | ![Portal no modo escuro](docs/imagens/portal-inicio-escuro.png) | ![PIX no portal](docs/imagens/portal-pix.png) |
 
 | Relatórios | Risco de evasão | Notificações |
 |---|---|---|

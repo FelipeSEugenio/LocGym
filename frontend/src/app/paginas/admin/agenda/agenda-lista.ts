@@ -36,7 +36,7 @@ import { ROTULO_DIA_SEMANA } from '../rotulos';
   styles: `
     .dia ul { list-style: none; padding: 0; margin: 0 0 16px; }
     .dia li { display: flex; align-items: center; gap: 8px; }
-    .inativo a { color: #777; }
+    .inativo a { color: var(--texto-suave); }
   `,
 })
 export class AgendaLista {

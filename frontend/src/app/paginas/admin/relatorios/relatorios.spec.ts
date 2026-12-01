@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { Agrupamento, RelatoriosApi } from '../../../core/api/relatorios';
 import { Downloads } from '../../../core/arquivos/downloads';
 import { Relatorios } from './relatorios';
@@ -130,5 +130,43 @@ describe('Relatorios', () => {
     fixture.componentInstance.exportarFrequencia('aluno');
     expect(fake.baixarCsv).toHaveBeenCalledWith('frequencia', { agrupar: 'aluno', de: '2026-11-01', ate: '2026-11-23' });
     expect(salvar).toHaveBeenCalledWith(expect.any(Blob), 'frequencia-aluno.csv');
+  });
+
+  it('respostaAntigaEhDescartada', () => {
+    const antiga = new Subject<unknown>();
+    const nova = new Subject<unknown>();
+    const fixture = montar(api({ financeiro: vi.fn().mockReturnValueOnce(antiga).mockReturnValueOnce(nova) }));
+    fixture.componentInstance.filtrar('2026-11-01', '2026-11-23');
+    nova.next({ de: '2026-11-01', ate: '2026-11-23', recebidos: { qtd: 0, valor: 0, porForma: [], porDia: [] },
+      pendentes: { qtd: 0, valor: 0 }, atrasadas: { qtd: 0, valor: 0 } });
+    antiga.next({ de: '2026-10-01', ate: '2026-10-31', recebidos: { qtd: 9, valor: 9, porForma: [], porDia: [] },
+      pendentes: { qtd: 0, valor: 0 }, atrasadas: { qtd: 0, valor: 0 } });
+    expect(fixture.componentInstance.financeiro()?.de).toBe('2026-11-01');
+  });
+
+  it('erroLimpaOBloco', () => {
+    const erro = new HttpErrorResponse({ status: 400, error: { codigo: 'PERIODO_INVALIDO', detail: 'Período inválido' } });
+    const fin = { de: '2026-11-01', ate: '2026-11-23', recebidos: { qtd: 0, valor: 0, porForma: [], porDia: [] },
+      pendentes: { qtd: 0, valor: 0 }, atrasadas: { qtd: 0, valor: 0 } };
+    const fixture = montar(api({ financeiro: vi.fn().mockReturnValueOnce(of(fin)).mockReturnValueOnce(throwError(() => erro)) }));
+    expect(fixture.componentInstance.financeiro()).not.toBeNull();
+    fixture.componentInstance.filtrar('2026-12-01', '2026-11-01');
+    expect(fixture.componentInstance.financeiro()).toBeNull();
+    expect(fixture.componentInstance.erro()).toBe('Período inválido');
+  });
+
+  it('evasaoDescartaRespostaAntigaELimpaNoErro', () => {
+    const antiga = new Subject<unknown>();
+    const fake = api({});
+    const lista = [{ alunoId: 'a9', nome: 'Zeca', telefone: '1', plano: 'Mensal', ultimoCheckin: null, diasSemTreinar: 70 }];
+    const evasao = vi.fn().mockReturnValueOnce(of([])).mockReturnValueOnce(antiga).mockReturnValueOnce(of(lista))
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    const fixture = montar({ ...fake, evasao });
+    fixture.componentInstance.diasEvasao(7);
+    fixture.componentInstance.diasEvasao(60);
+    antiga.next([{ ...lista[0], nome: 'Antigo' }]);
+    expect(fixture.componentInstance.evasao().map((a) => a.nome)).toEqual(['Zeca']);
+    fixture.componentInstance.diasEvasao(30);
+    expect(fixture.componentInstance.evasao()).toEqual([]);
   });
 });

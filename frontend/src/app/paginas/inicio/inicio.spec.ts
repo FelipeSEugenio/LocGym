@@ -5,15 +5,25 @@ import { AuthService } from '../../core/auth/auth.service';
 import { VINCULO_ADMIN } from '../../core/auth/testes-apoio';
 import { ContextoService } from '../../core/contexto/contexto.service';
 import { EstadoBackend, SaudeService } from '../../core/saude/saude.service';
+import { PublicoApi } from '../../core/api/publico';
+import { HttpErrorResponse } from '@angular/common/http';
+import { throwError } from 'rxjs';
 import { Inicio } from './inicio';
 
-function renderizar(estado: EstadoBackend, logado = false) {
+const LOGINS = { logins: [
+  { email: 'admin@tatame.example', papel: 'ADMIN', descricao: 'Painel da Tatame Norte' },
+  { email: 'aluno@tatame.example', papel: 'ALUNO', descricao: 'Aluna em dia' },
+] };
+
+function renderizar(estado: EstadoBackend, logado = false, demo: unknown = LOGINS) {
   localStorage.clear();
   TestBed.configureTestingModule({
     imports: [Inicio],
     providers: [
       provideRouter([]),
       { provide: SaudeService, useValue: { verificar: () => of(estado) } },
+      { provide: PublicoApi, useValue: { demonstracao: () => demo instanceof HttpErrorResponse
+        ? throwError(() => demo) : of(demo) } },
       {
         provide: AuthService,
         useValue: {
@@ -52,5 +62,31 @@ describe('Inicio', () => {
   it('usuarioLogadoVaiDiretoParaSuaArea', () => {
     const { navegar } = renderizar('online', true);
     expect(navegar).toHaveBeenCalledWith('/admin');
+  });
+
+  it('mostraLoginsDaDemonstracao', () => {
+    const { el } = renderizar('online');
+    const bloco = el.querySelector('.demo') as HTMLElement;
+    expect(bloco.textContent).toContain('admin@tatame.example');
+    expect(bloco.textContent).toContain('Painel da Tatame Norte');
+    expect(bloco.textContent).toContain('demo1234');
+  });
+
+  it('semDemonstracaoNaoMostraLogins', () => {
+    const { el } = renderizar('online', false, new HttpErrorResponse({ status: 404 }));
+    expect(el.querySelector('.demo')).toBeNull();
+    expect(el.textContent).not.toContain('demo1234');
+  });
+
+  it('apresentaOSistema', () => {
+    const { el } = renderizar('online');
+    expect(el.querySelector('h1')?.textContent).toContain('Sua academia em dia, do tatame ao caixa.');
+    expect(el.querySelectorAll('.recurso')).toHaveLength(3);
+    expect(el.querySelector('app-ponteira')).not.toBeNull();
+  });
+
+  it('rodapeTemLinkParaORepositorio', () => {
+    const { el } = renderizar('online');
+    expect(el.querySelector('footer a[href="https://github.com/FelipeSEugenio/LocGym"]')).not.toBeNull();
   });
 });

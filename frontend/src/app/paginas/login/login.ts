@@ -1,3 +1,4 @@
+import { TelaEntrada } from '../../componentes/tela-entrada/tela-entrada';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,9 +13,9 @@ import { ContextoService } from '../../core/contexto/contexto.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, RouterLink],
+  imports: [TelaEntrada, ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, RouterLink],
   template: `
-    <main class="centro">
+    <app-tela-entrada>
       <mat-card appearance="outlined">
         <mat-card-header><mat-card-title>Entrar no LocGym</mat-card-title></mat-card-header>
         <form [formGroup]="form" (ngSubmit)="entrar()">
@@ -29,7 +30,7 @@ import { ContextoService } from '../../core/contexto/contexto.service';
           </mat-card-actions>
         </form>
       </mat-card>
-    </main>
+    </app-tela-entrada>
   `,
   styleUrl: '../formularios.scss',
 })

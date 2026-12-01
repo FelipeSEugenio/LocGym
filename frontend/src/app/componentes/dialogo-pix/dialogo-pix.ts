@@ -1,4 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY, interval, switchMap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -6,6 +8,8 @@ import QRCode from 'qrcode';
 import { mensagemDeErro } from '../../core/api/erros';
 import { PixGerado, PortalApi } from '../../core/api/portal';
 import { formatarDataHora, formatarMoeda } from '../../paginas/admin/rotulos';
+
+const CONSULTA_MS = 5_000;
 
 /** PIX da cobrança: QR, "copia e cola" e, na demonstração, um botão que simula a confirmação do banco. */
 @Component({
@@ -17,7 +21,11 @@ import { formatarDataHora, formatarMoeda } from '../../paginas/admin/rotulos';
       <div class="qr" [innerHTML]="svg()"></div>
       <label for="copia">PIX copia e cola</label>
       <textarea id="copia" readonly rows="4" [value]="pix.copiaECola"></textarea>
-      <p class="dica">Válido até {{ dataHora(pix.expiraEm) }}. A confirmação chega automaticamente.</p>
+      @if (expirado()) {
+        <p class="erro" role="alert">Este PIX expirou. Feche e gere outro.</p>
+      } @else {
+        <p class="dica">Válido até {{ dataHora(pix.expiraEm) }}. Esta janela fecha sozinha quando o pagamento for confirmado.</p>
+      }
       @if (copiado()) { <p class="ok" role="status">Código copiado.</p> }
       @if (erro()) { <p class="erro" role="alert">{{ erro() }}</p> }
     </mat-dialog-content>
@@ -34,8 +42,8 @@ import { formatarDataHora, formatarMoeda } from '../../paginas/admin/rotulos';
     .qr :is(svg) { width: 100%; height: auto; display: block; }
     textarea { width: 100%; font-family: monospace; font-size: 12px; box-sizing: border-box; }
     .dica { font-size: .85em; opacity: .75; }
-    .ok { color: #1e6b34; }
-    .erro { color: #b3261e; }
+    .ok { color: var(--ok-texto); }
+    .erro { color: var(--alerta-texto); }
   `,
 })
 export class DialogoPix {
@@ -50,8 +58,17 @@ export class DialogoPix {
   readonly copiado = signal(false);
   readonly simulando = signal(false);
   readonly erro = signal<string | null>(null);
+  readonly expirado = signal(false);
 
   constructor() {
+    // consulta a situação a cada 5 s enquanto a janela estiver aberta (para sozinho ao fechar)
+    interval(CONSULTA_MS).pipe(
+      switchMap(() => this.api.statusPix(this.pix.idExterno).pipe(catchError(() => EMPTY))),
+      takeUntilDestroyed(),
+    ).subscribe(({ status }) => {
+      if (status === 'PAGO') this.ref.close('pago');
+      else if (status === 'EXPIRADO') this.expirado.set(true);
+    });
     void QRCode.toString(this.pix.copiaECola, { type: 'svg', margin: 1 })
       .then((s) => this.svg.set(this.sanitizer.bypassSecurityTrustHtml(s)));
   }

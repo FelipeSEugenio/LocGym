@@ -24,8 +24,8 @@ const VALIDADE_LOCAL_MS = 58_000;
   styles: `
     .qr { width: min(320px, 90vw); margin: 16px auto; background: #fff; padding: 8px; }
     .qr :is(svg) { width: 100%; height: auto; display: block; }
-    .contagem { text-align: center; color: #555; }
-    .erro { color: #b3261e; }
+    .contagem { text-align: center; color: var(--texto-suave); }
+    .erro { color: var(--alerta-texto); }
   `,
 })
 export class MeuQr {

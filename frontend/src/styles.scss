@@ -1,39 +1,78 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Identidade "Ponteira" (Fase 7): tema do Material 3 gerado a partir das cores da marca
+// (ng generate @angular/material:theme-color → _tema.scss), Barlow e modo escuro pelo aparelho.
 @use '@angular/material' as mat;
+@use './tema' as tema;
 
 html {
   height: 100%;
+  // light-dark(): o tema acompanha a preferência do aparelho
+  color-scheme: light dark;
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: tema.$primary-palette,
+        tertiary: tema.$tertiary-palette,
+        theme-type: color-scheme,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: (Barlow, system-ui, sans-serif),
+        brand-family: ('Barlow Condensed', Barlow, sans-serif),
+        bold-weight: 700,
+        medium-weight: 600,
+        regular-weight: 400,
+      ),
       density: 0,
     )
   );
+
+  // Cores da marca (fixas: a faixa é grafite nos dois temas)
+  --faixa: #1b1c21;
+  --faixa-texto: #d6d8de;
+  --ponteira: #c8102e;
+  --kimono: #1d3f8f;
+  --nevoa: light-dark(#eef1f6, #23262d);
+
+  // Estados (chips, avisos, situação financeira), legíveis nos dois temas
+  --ok-fundo: light-dark(#e6f4ea, #12301d);
+  --ok-texto: light-dark(#1e6b34, #8fd6a3);
+  --atencao-fundo: light-dark(#fff4e5, #3a2a10);
+  --atencao-texto: light-dark(#8a4b00, #f4c27a);
+  --alerta-fundo: light-dark(#fdecea, #3d1416);
+  --alerta-texto: light-dark(#b3261e, #ffb3ad);
+  --neutro-fundo: light-dark(#eceff1, #2a2d33);
+  --neutro-texto: light-dark(#455a64, #c3c8d2);
+  --texto-suave: var(--mat-sys-on-surface-variant);
+
+  // Ação principal sempre na cor da ponteira, com texto branco, nos dois temas (o tema escuro do M3
+  // clarearia o vermelho para rosa)
+  --mat-button-filled-container-color: var(--ponteira);
+  --mat-button-filled-label-text-color: #fff;
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
+  font: var(--mat-sys-body-large);
   margin: 0;
   height: 100%;
 }
-/* You can add global styles to this file, and also import other style files */
+
+// Títulos e números grandes em Barlow Condensed
+h1, h2, h3, .titulo {
+  font-family: 'Barlow Condensed', Barlow, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+h1 { font-size: clamp(28px, 4vw, 40px); }
+h2 { font-size: clamp(24px, 3vw, 32px); }
+
+:focus-visible {
+  outline: 2px solid var(--foco, var(--mat-sys-primary));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

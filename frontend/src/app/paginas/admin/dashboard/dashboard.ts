@@ -38,7 +38,7 @@ import { formatarMoeda } from '../rotulos';
   styles: `
     .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
     .grafico { margin-top: 24px; max-width: 900px; }
-    .erro { color: #b3261e; }
+    .erro { color: var(--alerta-texto); }
   `,
 })
 export class Dashboard {

@@ -38,6 +38,11 @@ class LocGymApplicationIT {
     }
 
     @Test
+    void semPerfilDemoNaoHaLoginsDeDemonstracao() {
+        assertThat(get("/api/v1/publico/demonstracao").getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
     void healthEstaUp() {
         var r = get("/actuator/health");
         assertThat(r.getStatusCode().value()).isEqualTo(200);

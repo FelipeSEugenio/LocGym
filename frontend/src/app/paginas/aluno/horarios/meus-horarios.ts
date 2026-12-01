@@ -9,7 +9,8 @@ import { diaDaSemanaIso } from '../proxima-aula';
   selector: 'app-meus-horarios',
   template: `
     <h2>Horários</h2>
-    @if (carregado() && dias().length === 0) {
+    @if (erro()) { <p class="erro" role="alert">Não foi possível carregar a grade de horários. Tente de novo em instantes.</p> }
+    @if (carregado() && !erro() && dias().length === 0) {
       <p class="vazio">A academia ainda não publicou a grade de horários.</p>
     }
     @for (d of dias(); track d.dia) {
@@ -38,15 +39,19 @@ export class MeusHorarios {
   readonly hoje = signal(diaDaSemanaIso(hojeEmSaoPaulo()));
   readonly horarios = signal<HorarioPortal[]>([]);
   readonly carregado = signal(false);
+  readonly erro = signal(false);
 
   readonly dias = computed(() => [1, 2, 3, 4, 5, 6, 7]
     .map((dia) => ({ dia, horarios: this.horarios().filter((h) => h.diaSemana === dia) }))
     .filter((d) => d.horarios.length > 0));
 
   constructor() {
-    this.portal.horarios().subscribe((h) => {
-      this.horarios.set(h);
-      this.carregado.set(true);
+    this.portal.horarios().subscribe({
+      next: (h) => {
+        this.horarios.set(h);
+        this.carregado.set(true);
+      },
+      error: () => this.erro.set(true),
     });
   }
 }

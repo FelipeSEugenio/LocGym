@@ -16,7 +16,7 @@ const NOME_PERFIL = { ADMIN: 'Administrador', ALUNO: 'Aluno' } as const;
   imports: [MatMenuModule, MatButtonModule, MatIconModule, MatDividerModule],
   template: `
     <button mat-button [matMenuTriggerFor]="menu" class="gatilho">
-      <mat-icon>swap_horiz</mat-icon> {{ atual()?.rotulo ?? 'Escolher academia' }}
+      <mat-icon>swap_horiz</mat-icon> <span class="rotulo">{{ atual()?.rotulo ?? 'Escolher academia' }}</span>
     </button>
     <mat-menu #menu="matMenu">
       @for (opcao of opcoes(); track opcao.rotulo) {
@@ -27,7 +27,12 @@ const NOME_PERFIL = { ADMIN: 'Administrador', ALUNO: 'Aluno' } as const;
       <button mat-menu-item (click)="sair()"><mat-icon>logout</mat-icon> Sair</button>
     </mat-menu>
   `,
-  styles: `.gatilho { color: inherit; }`,
+  styles: `
+    :host { display: block; min-width: 0; }
+    .rotulo { display: inline-block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      vertical-align: bottom; }
+    @media (max-width: 599px) { .rotulo { max-width: calc(100vw - 260px); } }
+  `,
 })
 export class SeletorContexto {
   private readonly auth = inject(AuthService);

@@ -27,6 +27,11 @@ class PixController {
         this.simulavel = ambiente.acceptsProfiles(Profiles.of("dev | demo"));
     }
 
+    @org.springframework.web.bind.annotation.GetMapping("/api/v1/eu/pix/{idExterno}")
+    java.util.Map<String, String> status(@PathVariable String idExterno) {
+        return java.util.Map.of("status", servico.statusDoPix(idExterno).name());
+    }
+
     @PostMapping("/api/v1/eu/cobrancas/{id}/pix")
     @ResponseStatus(HttpStatus.CREATED)
     PixResposta gerar(@PathVariable UUID id) {

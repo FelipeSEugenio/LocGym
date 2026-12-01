@@ -18,6 +18,6 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /prints\.spec\.ts/ },
-    { name: 'prints', use: { ...devices['Desktop Chrome'] }, testMatch: /prints\.spec\.ts/ },
+    { name: 'prints', use: { ...devices['Desktop Chrome'], contextOptions: { reducedMotion: 'reduce' } }, testMatch: /prints\.spec\.ts/ },
   ],
 });

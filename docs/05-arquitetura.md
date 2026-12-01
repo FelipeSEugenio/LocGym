@@ -119,6 +119,7 @@ Angular 22 (standalone, signals), Angular Material, rotas com carregamento sob d
 | `/aluno/{inicio,plano,pagamentos,horarios,frequencia}` | Portal do aluno mobile-first (barra inferior no celular) | ✅ 5 |
 | `/aluno/avisos`, `/admin/notificacoes`, "Pagar com PIX", abas Evasão/Mensal e CSV | Avisos, notificações, PIX e relatórios avançados | ✅ 6 |
 | PWA | `manifest.webmanifest`, ícones e `@angular/service-worker` (só o app shell em cache; aviso de nova versão) | ✅ 6 |
+| `/` (página pública), entrada, `layout/` | Identidade "Ponteira": tema do Material 3 em `src/_tema.scss` (gerado pelo schematic `theme-color`), tokens de estado com `light-dark()` em `styles.scss`, componentes `ponteira` e `tela-entrada`, menu admin em gaveta abaixo de 900 px | ✅ 7 |
 
 ## Infraestrutura
 

@@ -53,13 +53,13 @@ const ESPACO = 2;
     :host { display: block; }
     .vazio { color: var(--mat-sys-on-surface-variant, #666); margin: 16px 0; }
     svg.vertical { width: 100%; height: 160px; display: block; }
-    .barra { fill: var(--mat-sys-primary, #3f51b5); }
+    .barra { fill: var(--mat-sys-tertiary, #1d3f8f); }
     .eixo { display: flex; justify-content: space-between; font-size: 12px; opacity: .7; }
     .horizontal { display: grid; gap: 6px; }
     .linha { display: grid; grid-template-columns: minmax(90px, 30%) 1fr auto; gap: 8px; align-items: center; }
     .rotulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .trilho { background: var(--mat-sys-surface-container, #eee); border-radius: 4px; height: 12px; }
-    .preenchimento { display: block; height: 100%; border-radius: 4px; background: var(--mat-sys-primary, #3f51b5); }
+    .preenchimento { display: block; height: 100%; border-radius: 4px; background: var(--mat-sys-tertiary, #1d3f8f); }
     .valor { font-variant-numeric: tabular-nums; }
     .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   `,

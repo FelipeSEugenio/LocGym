@@ -11,7 +11,8 @@ const PIX: PixGerado = {
 
 function montar(pix: PixGerado) {
   const fechar = vi.fn();
-  const api = { simularPagamento: vi.fn(() => of({ resultado: 'CONFIRMADO' })) };
+  const api = { simularPagamento: vi.fn(() => of({ resultado: 'CONFIRMADO' })),
+    statusPix: vi.fn().mockReturnValueOnce(of({ status: 'CRIADO' })).mockReturnValue(of({ status: 'PAGO' })) };
   TestBed.configureTestingModule({
     imports: [DialogoPix],
     providers: [{ provide: MAT_DIALOG_DATA, useValue: pix }, { provide: MatDialogRef, useValue: { close: fechar } },
@@ -43,5 +44,31 @@ describe('DialogoPix', () => {
   it('semSimuladorForaDaDemonstracao', () => {
     const { el } = montar({ ...PIX, simulavel: false });
     expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent?.includes('Simular'))).toBe(false);
+  });
+
+  it('fechaComoPagoQuandoOStatusMuda', () => {
+    vi.useFakeTimers();
+    try {
+      const { api, fechar } = montar({ ...PIX, simulavel: false });
+      vi.advanceTimersByTime(5_000);
+      expect(api.statusPix).toHaveBeenCalledWith('ABC123');
+      expect(fechar).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(5_000);
+      expect(fechar).toHaveBeenCalledWith('pago');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('paraDeConsultarAoFechar', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, api } = montar(PIX);
+      fixture.destroy();
+      vi.advanceTimersByTime(20_000);
+      expect(api.statusPix).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -14,6 +14,7 @@ const TAMANHO = 12;
   imports: [MatButtonModule],
   template: `
     <h2>Pagamentos</h2>
+    @if (erro()) { <p class="erro" role="alert">Não foi possível carregar seus pagamentos. Tente de novo em instantes.</p> }
     @if (dados(); as d) {
       <p class="situacao" [class]="'situacao ' + resumo().classe" role="status">{{ resumo().texto }}</p>
       @if (d.itens.length === 0) {
@@ -40,17 +41,15 @@ const TAMANHO = 12;
           <button mat-button (click)="ir(pagina() + 1)" [disabled]="pagina() + 1 >= paginas()">Próxima</button>
         </div>
       }
-    } @else if (erro()) {
-      <p class="erro" role="alert">Não foi possível carregar seus pagamentos.</p>
     }
     @if (erroPix()) { <p class="erro" role="alert">{{ erroPix() }}</p> }
   `,
   styleUrl: '../portal.scss',
   styles: `
     .situacao { padding: 12px 16px; border-radius: 8px; font-weight: 500; }
-    .situacao.ok { background: #e6f4ea; color: #1e6b34; }
-    .situacao.atencao { background: #fff4e5; color: #8a4b00; }
-    .situacao.alerta { background: #fdecea; color: #b3261e; }
+    .situacao.ok { background: var(--ok-fundo); color: var(--ok-texto); }
+    .situacao.atencao { background: var(--atencao-fundo); color: var(--atencao-texto); }
+    .situacao.alerta { background: var(--alerta-fundo); color: var(--alerta-texto); }
     .acoes-item { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   `,
 })
@@ -106,8 +105,15 @@ export class MeusPagamentos {
     });
   }
 
+  /** A página só muda quando a resposta chega; em erro, a lista atual fica e a mensagem aparece. */
   ir(pagina: number): void {
-    this.pagina.set(pagina);
-    this.portal.cobrancas(pagina, TAMANHO).subscribe({ next: (c) => this.dados.set(c), error: () => this.erro.set(true) });
+    this.portal.cobrancas(pagina, TAMANHO).subscribe({
+      next: (c) => {
+        this.dados.set(c);
+        this.pagina.set(pagina);
+        this.erro.set(false);
+      },
+      error: () => this.erro.set(true),
+    });
   }
 }

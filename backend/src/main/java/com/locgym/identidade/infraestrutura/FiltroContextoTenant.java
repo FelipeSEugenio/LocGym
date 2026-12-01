@@ -50,6 +50,7 @@ class FiltroContextoTenant extends OncePerRequestFilter {
         return !caminho.startsWith("/api/v1/")
                 || caminho.startsWith("/api/v1/auth/")
                 || caminho.startsWith("/api/v1/webhooks/")
+                || caminho.startsWith("/api/v1/publico/")
                 || ("GET".equals(metodo) && "/api/v1/eu/vinculos".equals(caminho))
                 || ("POST".equals(metodo) && "/api/v1/academias".equals(caminho));
     }

@@ -102,6 +102,10 @@ export class PortalApi {
   gerarPix(cobrancaId: string): Observable<PixGerado> {
     return this.http.post<PixGerado>(`/api/v1/eu/cobrancas/${cobrancaId}/pix`, {});
   }
+  /** Situação do próprio PIX (o diálogo consulta até ficar PAGO). */
+  statusPix(idExterno: string): Observable<{ status: 'CRIADO' | 'PAGO' | 'EXPIRADO' }> {
+    return this.http.get<{ status: 'CRIADO' | 'PAGO' | 'EXPIRADO' }>(`/api/v1/eu/pix/${idExterno}`);
+  }
   simularPagamento(idExterno: string): Observable<{ resultado: string }> {
     return this.http.post<{ resultado: string }>(`/api/v1/eu/pix/${idExterno}/simular-pagamento`, {});
   }
