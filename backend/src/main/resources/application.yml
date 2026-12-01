@@ -27,6 +27,12 @@ spring:
         max.block.ms: 5000
         request.timeout.ms: 3000
         delivery.timeout.ms: 5000
+    consumer:
+      # grupo novo lê desde o início: reprocessar é seguro (avisos idempotentes por evento e canal)
+      auto-offset-reset: earliest
+    listener:
+      # o offset de cada registro só é confirmado depois que o listener terminou (aviso gravado)
+      ack-mode: record
   jackson:
     time-zone: UTC
   mvc:
@@ -70,6 +76,18 @@ locgym:
   checkin:
     # Chave HMAC do QR de check-in (Base64, ≥ 32 bytes). Vazia: gera uma temporária a cada subida (só desenvolvimento).
     chave-qr: ${CHECKIN_CHAVE_QR:}
+  notificacao:
+    consumidor-habilitado: true
+    envio-habilitado: true
+    intervalo-envio-ms: 30000
+    whatsapp:
+      # WhatsApp Cloud API (Meta). Sem token e phone id, os avisos externos vão para o log.
+      token: ${WHATSAPP_TOKEN:}
+      phone-id: ${WHATSAPP_PHONE_ID:}
+      template: ${WHATSAPP_TEMPLATE:locgym_aviso}
+  pagamento:
+    # Segredo HMAC do webhook do gateway (≥ 32 caracteres). Vazio: temporário a cada subida (só desenvolvimento).
+    segredo-webhook: ${GATEWAY_SEGREDO_WEBHOOK:}
   outbox:
     relay-habilitado: true
     intervalo-ms: 1000

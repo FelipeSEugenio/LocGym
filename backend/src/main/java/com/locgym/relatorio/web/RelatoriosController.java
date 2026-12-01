@@ -63,4 +63,38 @@ class RelatoriosController {
         }
         return f;
     }
+
+    @GetMapping("/evasao")
+    java.util.List<com.locgym.relatorio.aplicacao.ConsultaRelatorios.AlunoEmRisco> evasao(
+            @RequestParam(required = false) Integer dias) {
+        return servico.evasao(dias);
+    }
+
+    @GetMapping("/mensal")
+    java.util.List<com.locgym.relatorio.aplicacao.ConsultaRelatorios.ResumoDoMes> mensal() {
+        return servico.mensal();
+    }
+
+    @GetMapping("/frequencia.csv")
+    org.springframework.http.ResponseEntity<byte[]> frequenciaCsv(
+            @RequestParam(required = false) String agrupar,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate de,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate ate) {
+        return arquivo(servico.csvFrequencia(agrupar, de, ate));
+    }
+
+    @GetMapping("/recebimentos.csv")
+    org.springframework.http.ResponseEntity<byte[]> recebimentosCsv(
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate de,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate ate) {
+        return arquivo(servico.csvRecebimentos(de, ate));
+    }
+
+    private static org.springframework.http.ResponseEntity<byte[]> arquivo(ServicoRelatorios.ArquivoCsv csv) {
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        org.springframework.http.ContentDisposition.attachment().filename(csv.nome()).build().toString())
+                .body(csv.conteudo().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
 }

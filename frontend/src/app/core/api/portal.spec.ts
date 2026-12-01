@@ -55,4 +55,20 @@ describe('PortalApi e RelatoriosApi', () => {
     relatorios.indicadores().subscribe();
     http.expectOne('/api/v1/relatorios/indicadores').flush({});
   });
+
+  it('evasaoMensalECsv', () => {
+    relatorios.evasao(30).subscribe();
+    const ev = http.expectOne((r) => r.url === '/api/v1/relatorios/evasao');
+    expect(ev.request.params.get('dias')).toBe('30');
+    ev.flush([]);
+    relatorios.mensal().subscribe();
+    http.expectOne('/api/v1/relatorios/mensal').flush([]);
+    let arquivo: { nome: string } | undefined;
+    relatorios.baixarCsv('recebimentos', { de: '2026-11-01', ate: null }).subscribe((a) => (arquivo = a));
+    const req = http.expectOne((r) => r.url === '/api/v1/relatorios/recebimentos.csv');
+    expect(req.request.responseType).toBe('blob');
+    expect(req.request.params.keys()).toEqual(['de']);
+    req.flush(new Blob(['a;b']), { headers: { 'Content-Disposition': 'attachment; filename="recebimentos-x.csv"' } });
+    expect(arquivo?.nome).toBe('recebimentos-x.csv');
+  });
 });

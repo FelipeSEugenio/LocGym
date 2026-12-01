@@ -1,0 +1,11 @@
+# Perfil de produção (ex.: demo pública atrás do Caddy com HTTPS).
+# Sem JWT_CHAVE_PRIVADA, CHECKIN_CHAVE_QR e GATEWAY_SEGREDO_WEBHOOK, ou com a senha padrão do banco, a aplicação
+# não sobe (SegredosDeProducao).
+server:
+  # o Caddy termina o HTTPS e repassa X-Forwarded-Proto/For
+  forward-headers-strategy: framework
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

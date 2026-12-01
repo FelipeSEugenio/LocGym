@@ -33,7 +33,14 @@ App mobile nativo, gateway de pagamento, nota fiscal, financeiro completo, estoq
 - **Fase 4 — Frequência ✅:** grade de horários, QR Code rotativo assinado lido pela câmera na recepção, presença manual, correção/exclusão e histórico.
 - **Fase 5 — Portal e relatórios ✅:** portal do aluno mobile-first, dashboard e relatórios, academias de demonstração carregadas pelo compose e testes E2E com Playwright.
 
-Próxima: Fase 6 (evolução) — veja [08 — Roadmap](08-roadmap.md).
+- **Fase 6 — Evolução ✅:**
+  - avisos por evento do Kafka (portal e WhatsApp);
+  - PIX simulado com webhook assinado;
+  - relatórios de evasão, evolução mensal e CSV;
+  - app instalável (PWA);
+  - demo pública preparada para deploy ([guia](10-deploy.md)).
+
+O que falta depende de contas e custos externos; veja [08 — Roadmap](08-roadmap.md).
 
 ## Documentos
 
@@ -46,5 +53,6 @@ Próxima: Fase 6 (evolução) — veja [08 — Roadmap](08-roadmap.md).
 7. [Eventos](07-eventos.md)
 8. [Roadmap](08-roadmap.md)
 9. [Decisões técnicas (ADRs)](09-decisoes-tecnicas.md)
+10. [Deploy da demonstração pública](10-deploy.md)
 
 Fontes: [especificação original](planejamento/especificacao.md) e [design aprovado](planejamento/design.md).

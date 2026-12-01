@@ -30,6 +30,15 @@ public interface ConsultaRelatorios {
 
     record FrequenciaDoProfessor(UUID professorId, String nome, long aulas, long presencas, long pontuais) {}
 
+    /** {@code ultimoCheckin} nulo = nunca treinou; {@code diasSemTreinar} conta desde o início da matrícula. */
+    record AlunoEmRisco(UUID alunoId, String nome, String telefone, String plano, LocalDate ultimoCheckin,
+                        long diasSemTreinar) {}
+
+    /** {@code mes} no formato AAAA-MM. */
+    record ResumoDoMes(String mes, Contagem recebidos, long checkins, long novasMatriculas, long cancelamentos) {}
+
+    record Recebimento(LocalDate data, String aluno, BigDecimal valor, String forma) {}
+
     /** Contagem por status (nome do enum); status sem registros ficam de fora. */
     Map<String, Long> alunosPorStatus();
 
@@ -62,4 +71,13 @@ public interface ConsultaRelatorios {
 
     /** Professor da aula (não o atual do horário), por nome. */
     List<FrequenciaDoProfessor> frequenciaPorProfessor(Periodo periodo);
+
+    /** Alunos ATIVOS com matrícula ATIVA sem check-in ATIVO desde {@code limite} (inclusive); mais tempo primeiro. */
+    List<AlunoEmRisco> evasao(LocalDate hoje, LocalDate limite);
+
+    /** Um item por mês, de {@code primeiroMes} a {@code ultimoMes} (primeiros dias), zerados quando vazios. */
+    List<ResumoDoMes> mensal(LocalDate primeiroMes, LocalDate ultimoMes);
+
+    /** Cobranças pagas no período, por data e nome. */
+    List<Recebimento> recebimentos(Periodo periodo);
 }

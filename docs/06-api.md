@@ -91,6 +91,23 @@
 
 Período: `de` e `ate` inclusivos, até 366 dias; fora disso, 400 `PERIODO_INVALIDO`. Agrupamento desconhecido: 400 `AGRUPAMENTO_INVALIDO`.
 
+### Fase 6
+
+| Método | Caminho | Descrição |
+|---|---|---|
+| GET | `/api/v1/notificacoes?status&tipo&canal&pagina&tamanho` | Avisos da academia (todos os canais), com nome do aluno e telefone mascarado. |
+| POST | `/api/v1/notificacoes/{id}/reenviar` | FALHOU volta a PENDENTE (409 `NOTIFICACAO_NAO_FALHOU` caso contrário). Auditado. |
+| PUT | `/api/v1/academia` | Aceita também `notificacoesWhatsapp` (nulo mantém). |
+| GET | `/api/v1/relatorios/evasao?dias` | Alunos sem treinar há `dias` (1–180, padrão 14; senão 400 `DIAS_INVALIDO`). |
+| GET | `/api/v1/relatorios/mensal` | Últimos 12 meses: recebidos, check-ins, novas matrículas e cancelamentos. |
+| GET | `/api/v1/relatorios/frequencia.csv?agrupar&de&ate`, `/api/v1/relatorios/recebimentos.csv?de&ate` | CSV (UTF-8 com BOM, `;`, vírgula decimal) como anexo. |
+
+## Webhooks (públicos, assinados)
+
+| Método | Caminho | Descrição |
+|---|---|---|
+| POST | `/api/v1/webhooks/pagamentos/simulado` | Corpo `{idExterno, status, pagoEm}` com `X-Assinatura: sha256=<hex HMAC-SHA256 do corpo>` (segredo `GATEWAY_SEGREDO_WEBHOOK`). Assinatura inválida → 401; id desconhecido → 404; senão 200 com `resultado`: `CONFIRMADO`, `JA_PROCESSADO`, `COBRANCA_JA_QUITADA`, `EXPIRADO` ou `IGNORADO`. |
+
 ## Rotas do aluno (`X-Perfil: ALUNO`)
 
 | Método | Caminho | Descrição |
@@ -101,6 +118,11 @@ Período: `de` e `ate` inclusivos, até 366 dias; fora disso, 400 `PERIODO_INVAL
 | GET | `/api/v1/eu/cobrancas?pagina&tamanho` | Cobranças de todas as matrículas, vencimento mais recente primeiro, e `situacao`: `ATRASADO` (vencimento mais antigo e dias de atraso), `PENDENTE` (vence em até 7 dias) ou `EM_DIA`, com a próxima em aberto. |
 | GET | `/api/v1/eu/horarios` | Grade ATIVA da academia, por dia e início. |
 | GET | `/api/v1/eu/checkins?de&ate&pagina&tamanho` | Check-ins ATIVOS do aluno (padrão: últimos 30 dias) e `resumo {total, comAula, pontuais}` do período. |
+
+| GET | `/api/v1/eu/avisos?pagina&tamanho` | Avisos IN_APP do aluno, mais recentes primeiro, com `naoLidos`. |
+| POST | `/api/v1/eu/avisos/lidos` | Marca todos como lidos: `{marcados}`. |
+| POST | `/api/v1/eu/cobrancas/{id}/pix` | 201 `{idExterno, copiaECola, valor, expiraEm, simulavel}`. Só a cobrança em aberto mais antiga da matrícula (409 `COBRANCA_FORA_DE_ORDEM` / `COBRANCA_NAO_ABERTA`); de outro aluno → 404. |
+| POST | `/api/v1/eu/pix/{idExterno}/simular-pagamento` | Só nos perfis `dev`/`demo`: simula a confirmação do provedor do próprio PIX. |
 
 Nenhuma rota `/eu/*` recebe id de aluno: o aluno é sempre o do usuário logado na academia do contexto.
 

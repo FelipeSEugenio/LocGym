@@ -7,7 +7,7 @@ import { AcademiaPagina } from './academia';
 const ACADEMIA = {
   id: 'ac1', nome: 'Academia', cnpj: '11222333000181', endereco: 'Rua', cidade: 'SP', estado: 'SP', cep: '01001000',
   telefone: '11999990000', email: 'a@a.com', status: 'ATIVA' as const, diasAntecedenciaCobranca: 7, diasCarencia: 10,
-  toleranciaPontualidade: 10,
+  toleranciaPontualidade: 10, notificacoesWhatsapp: false,
 };
 
 describe('AcademiaPagina', () => {
@@ -43,6 +43,14 @@ describe('AcademiaPagina', () => {
     comp.frequencia.setValue({ toleranciaPontualidade: 0 });
     comp.salvar();
     expect(api.atualizar).toHaveBeenCalledWith(expect.objectContaining({ toleranciaPontualidade: 0 }));
+  });
+
+  it('enviaAChaveDeAvisosPorWhatsapp', () => {
+    const { comp, api } = montar();
+    expect(comp.notificacoes.getRawValue().notificacoesWhatsapp).toBe(false);
+    comp.notificacoes.setValue({ notificacoesWhatsapp: true });
+    comp.salvar();
+    expect(api.atualizar).toHaveBeenCalledWith(expect.objectContaining({ notificacoesWhatsapp: true }));
   });
 
   it('toleranciaForaDoLimiteBloqueiaEnvio', () => {

@@ -58,19 +58,33 @@ class CargaDemoIT {
         return c;
     }
 
+    long daDemo(String tabela, String coluna) {
+        return su.jdbc().queryForObject("select count(*) from " + tabela + " where " + coluna + " in (?, ?)", Long.class,
+                CargaDemo.TATAME_NORTE, CargaDemo.EQUIPE_LITORAL);
+    }
+
     @Test
     void carregaUmaVez() {
-        Map<String, Long> c = contagens();
-        assertThat(c.get("academia")).isEqualTo(2);
-        assertThat(c.get("aluno")).isEqualTo(37);
-        assertThat(c.get("horario")).isEqualTo(15);
-        assertThat(c.get("checkin")).isGreaterThan(200);
+        // só as academias de demonstração: o ResetDemoIT, que divide este contexto, cria academias comuns
+        assertThat(daDemo("academia", "id")).isEqualTo(2);
+        assertThat(daDemo("aluno", "academia_id")).isEqualTo(37);
+        assertThat(daDemo("horario", "academia_id")).isEqualTo(15);
+        assertThat(daDemo("checkin", "academia_id")).isGreaterThan(200);
         assertThat(su.jdbc().queryForObject(
                 "select count(distinct status) from matricula where academia_id = ?", Long.class,
                 CargaDemo.TATAME_NORTE)).isEqualTo(5);
         assertThat(su.jdbc().queryForObject(
                 "select count(*) from checkin where status in ('CORRIGIDO', 'EXCLUIDO')", Long.class))
                 .isEqualTo(2);
+        assertThat(su.jdbc().queryForObject(
+                "select count(*) from notificacao where tipo = 'COBRANCA_ATRASADA' and canal = 'IN_APP'", Long.class))
+                .isEqualTo(su.jdbc().queryForObject(
+                        "select count(*) from pagamento where academia_id = ? and status = 'ATRASADO'", Long.class,
+                        CargaDemo.TATAME_NORTE));
+        assertThat(su.jdbc().queryForObject("select count(*) from notificacao where status = 'FALHOU'", Long.class))
+                .isEqualTo(1);
+        assertThat(su.jdbc().queryForObject("select count(*) from notificacao where criada_em > now()", Long.class))
+                .isZero();
     }
 
     @Test
@@ -114,6 +128,15 @@ class CargaDemoIT {
             if (d.get("total").asLong() > 0) diasComPresenca++;
         }
         assertThat(diasComPresenca).isGreaterThan(10);
+    }
+
+    @Test
+    void evasaoTemAlunosParaContato() {
+        var admin = entrar("admin@tatame.example", CargaDemo.TATAME_NORTE, "ADMIN");
+        var r = admin.get("/api/v1/relatorios/evasao");
+        assertThat(r.status()).as(r.corpo().toString()).isEqualTo(200);
+        assertThat(r.corpo().size()).isGreaterThanOrEqualTo(2);
+        assertThat(r.corpo().get(0).get("diasSemTreinar").asLong()).isGreaterThanOrEqualTo(25);
     }
 
     @Test

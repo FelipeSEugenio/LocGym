@@ -116,3 +116,44 @@ Spring Boot 4.2, Spring Modulith 2.2, Java 21, PostgreSQL 17, Apache Kafka 4.3 (
 **Decisão:** um componente `grafico-barras` (vertical e horizontal) em SVG/CSS, com `aria-label` por barra e uma tabela de dados visível só a leitores de tela.
 **Motivos:** só precisamos de barras; bibliotecas de gráfico usam canvas, que o jsdom dos testes não tem (o mesmo problema do QR na Fase 4); e evita dependências CommonJS no build.
 **Consequências:** menos recursos visuais (sem tooltip animado nem zoom) em troca de zero dependências e testes simples.
+
+## ADR-027 — Notificações por consumidor Kafka idempotente (aceita, Fase 6)
+**Decisão:** o módulo `notificacao` consome os tópicos de domínio com `@KafkaListener` (grupo `locgym-notificacao`, ack por registro, `earliest`). Grava no máximo um aviso por `(evento_id, canal)` com `on conflict do nothing`. Os eventos continuam sem dados pessoais: nome e telefone vêm do banco, no contexto `sistema` da academia do envelope.
+**Alternativa descartada:** eventos de aplicação em memória (Spring Modulith), que não exercitam o broker nem sobrevivem a reinícios.
+**Consequências:** a entrega at-least-once vira efeito exatamente-uma-vez no banco. Um grupo novo reprocessa o histórico sem duplicar. Mensagem malformada é descartada sem travar a partição.
+
+## ADR-028 — WhatsApp Cloud API atrás da porta `CanalNotificacao`, com log como padrão (aceita, Fase 6)
+**Decisão:**
+- **Adaptador:** chama a Cloud API oficial da Meta (`POST /{phoneId}/messages`) com mensagem de template, porque texto livre só é permitido dentro da janela de 24 h.
+- **Sem credenciais:** o canal é o log, com o telefone mascarado.
+- **Ativação:** o envio externo é opt-in por academia.
+- **Agendamento:** envio a cada 30 s, com ShedLock e linhas travadas (`skip locked`).
+- **Retentativas:** espera de 1 min, 5 min, 30 min e 2 h; na 5ª falha, FALHOU. Erro 4xx é definitivo, exceto 429.
+**Consequências:** o sistema roda e é testável sem conta na Meta (o teste usa um servidor HTTP falso). Ligar o WhatsApp de verdade é só configurar duas variáveis e aprovar o template.
+
+## ADR-029 — Gateway de pagamento simulado, webhook HMAC e função security definer (aceita, Fase 6)
+**Decisão:**
+- **Porta e provedor:** porta `GatewayPagamento`, com um provedor simulado que gera um BR Code EMV válido (chave = CNPJ, CRC16-CCITT).
+- **Webhook:** público, assinado com `X-Assinatura: sha256=<HMAC do corpo>` e comparado em tempo constante.
+- **Contexto do webhook:** ele chega sem usuário nem academia. A academia vem da função `academia_do_pagamento_online` (security definer, mesmo padrão do ADR-013), e o resto roda no contexto `sistema` dela, sob RLS.
+- **Quitação:** pelo `ServicoCobrancas`, na mesma transação que marca o PIX como PAGO. Confirmação repetida não tem efeito.
+**Consequências:** a parte difícil de um gateway real (assinatura, idempotência, quitação, isolamento) está pronta e testada; um provedor real só implementa a porta e o formato da assinatura dele. A regra de negócio nunca devolve 5xx ao provedor, para não gerar reenvios infinitos.
+
+## ADR-030 — App mobile como PWA, sem cache de API (aceita, Fase 6)
+**Decisão:**
+- **PWA:** com `@angular/service-worker`, manifest e ícones (incluindo maskable).
+- **Cache:** o `ngsw-config.json` só tem `assetGroups`, ou seja, só o app shell. Nada de `/api` fica guardado (cobranças, QR e avisos precisam estar frescos).
+- **nginx:** sem cache para `ngsw-worker.js`, `ngsw.json` e o manifest.
+- **Atualização:** o `SwUpdate` oferece "Nova versão disponível — Atualizar".
+**Alternativas descartadas:** app nativo ou Capacitor, que duplicariam a interface e exigiriam lojas.
+**Consequências:** instalável no celular, com a mesma base de código e de testes. Sem uso offline dos dados, de propósito.
+
+## ADR-031 — Demo pública preparada, não publicada (aceita, Fase 6)
+**Decisão:**
+- **Compose de produção:** `docker-compose.prod.yml` expõe só o Caddy, que faz o HTTPS automático.
+- **Perfil `prod`:** não sobe sem os segredos nem com a senha padrão do banco.
+- **Kafka gerenciado:** perfil `kafka-sasl`, configurado por variáveis.
+- **Reset diário da demo:** limpa e recarrega, numa única transação, só as duas academias de ids fixos.
+- **Guia:** `docs/10-deploy.md`.
+**Motivo:** publicar exige servidor, domínio e custos, que são decisões do dono do projeto.
+**Consequências:** do repositório até uma URL com HTTPS bastam um servidor com Docker, um registro DNS e um `.env`.

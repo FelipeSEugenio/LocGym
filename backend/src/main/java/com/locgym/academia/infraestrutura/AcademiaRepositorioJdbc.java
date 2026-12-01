@@ -30,7 +30,7 @@ class AcademiaRepositorioJdbc implements AcademiaRepositorio {
                         rs.getString("telefone"), rs.getString("email")),
                 StatusAcademia.valueOf(rs.getString("status")),
                 new ParametrosCobranca(rs.getInt("dias_antecedencia_cobranca"), rs.getInt("dias_carencia")),
-                rs.getInt("tolerancia_pontualidade_min")),
+                rs.getInt("tolerancia_pontualidade_min"), rs.getBoolean("notificacoes_whatsapp")),
                 id).stream().findFirst();
     }
 
@@ -67,11 +67,11 @@ class AcademiaRepositorioJdbc implements AcademiaRepositorio {
         jdbc.update("""
                 update academia set nome = ?, cnpj = ?, endereco = ?, cidade = ?, estado = ?, cep = ?, telefone = ?,
                                     email = ?, status = ?, dias_antecedencia_cobranca = ?, dias_carencia = ?,
-                                    tolerancia_pontualidade_min = ?,
+                                    tolerancia_pontualidade_min = ?, notificacoes_whatsapp = ?,
                                     atualizado_em = now()
                  where id = ?
                 """, d.nome(), d.cnpj(), d.endereco(), d.cidade(), d.estado(), d.cep(), d.telefone(), d.email(),
                 a.status().name(), a.parametrosCobranca().diasAntecedencia(), a.parametrosCobranca().diasCarencia(),
-                a.toleranciaPontualidade(), a.id());
+                a.toleranciaPontualidade(), a.notificacoesWhatsapp(), a.id());
     }
 }

@@ -58,9 +58,10 @@ public class ServicoAcademia implements CriadorDeAcademia {
         return academias.porId(id).orElseThrow(() -> new NaoEncontradoException("Academia não encontrada"));
     }
 
-    /** {@code parametrosOuNulo} e {@code toleranciaOuNulo} nulos mantêm os valores atuais. */
+    /** Parâmetros nulos mantêm os valores atuais. */
     @Transactional
-    public Academia atualizar(DadosDaAcademia dados, ParametrosCobranca parametrosOuNulo, Integer toleranciaOuNulo) {
+    public Academia atualizar(DadosDaAcademia dados, ParametrosCobranca parametrosOuNulo, Integer toleranciaOuNulo,
+                              Boolean whatsappOuNulo) {
         Academia academia = ativa();
         if (academias.cnpjEmUso(dados.cnpj(), academia.id())) {
             throw new RegraVioladaException("CNPJ_JA_CADASTRADO", "CNPJ já cadastrado");
@@ -76,6 +77,10 @@ public class ServicoAcademia implements CriadorDeAcademia {
             auditoria.registrar(AcaoAuditada.TOLERANCIA_PONTUALIDADE_ALTERADA, "academia", academia.id(),
                     java.util.Map.of("toleranciaPontualidade", toleranciaAnterior),
                     java.util.Map.of("toleranciaPontualidade", toleranciaOuNulo));
+        }
+        if (whatsappOuNulo != null && academia.alterarNotificacoesWhatsapp(whatsappOuNulo)) {
+            auditoria.registrar(AcaoAuditada.NOTIFICACOES_WHATSAPP_ALTERADAS, "academia", academia.id(),
+                    Map.of("notificacoesWhatsapp", !whatsappOuNulo), Map.of("notificacoesWhatsapp", whatsappOuNulo));
         }
         academias.atualizar(academia);
         return academia;

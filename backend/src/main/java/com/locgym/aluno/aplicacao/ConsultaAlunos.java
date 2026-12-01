@@ -28,6 +28,12 @@ class ConsultaAlunos implements Alunos {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<Contato> contato(UUID alunoId) {
+        return alunos.porId(alunoId).map(a -> new Contato(a.dados().nome(), a.dados().telefone()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Map<UUID, String> nomes(Collection<UUID> alunoIds) {
         return alunos.nomes(alunoIds);
     }

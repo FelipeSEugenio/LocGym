@@ -173,4 +173,61 @@ class RelatoriosJdbc implements ConsultaRelatorios {
                 """, params(p), (rs, i) -> new FrequenciaDoProfessor(rs.getObject("professor_id", UUID.class),
                 rs.getString("nome"), rs.getLong("aulas"), rs.getLong("presencas"), rs.getLong("pontuais")));
     }
+
+    @Override
+    public List<AlunoEmRisco> evasao(LocalDate hoje, LocalDate limite) {
+        return jdbc.query("""
+                select a.id, a.nome, a.telefone, p.nome as plano, ult.ultimo,
+                       coalesce(ult.ultimo, m.data_inicio) as referencia
+                  from aluno a
+                  join matricula m on m.aluno_id = a.id and m.status = 'ATIVA'
+                  join plano p on p.id = m.plano_id
+                  left join lateral (select max(c.data) as ultimo from checkin c
+                                      where c.aluno_id = a.id and c.status = 'ATIVO') ult on true
+                 where a.status = 'ATIVO' and coalesce(ult.ultimo, m.data_inicio) <= :limite
+                 order by coalesce(ult.ultimo, m.data_inicio), lower(a.nome), a.id
+                """, new MapSqlParameterSource("limite", limite), (rs, i) -> {
+                    LocalDate referencia = rs.getObject("referencia", LocalDate.class);
+                    return new AlunoEmRisco(rs.getObject("id", UUID.class), rs.getString("nome"),
+                            rs.getString("telefone"), rs.getString("plano"), rs.getObject("ultimo", LocalDate.class),
+                            java.time.temporal.ChronoUnit.DAYS.between(referencia, hoje));
+                });
+    }
+
+    @Override
+    public List<ResumoDoMes> mensal(LocalDate primeiroMes, LocalDate ultimoMes) {
+        return jdbc.query("""
+                with meses as (
+                    select cast(g as date) as inicio, cast(g + interval '1 month' as date) as fim
+                      from generate_series(cast(:de as date), cast(:ate as date), interval '1 month') g)
+                select to_char(m.inicio, 'YYYY-MM') as mes,
+                       (select count(*) from pagamento p where p.status = 'PAGO'
+                           and p.data_pagamento >= m.inicio and p.data_pagamento < m.fim) as rec_qtd,
+                       (select coalesce(sum(p.valor), 0) from pagamento p where p.status = 'PAGO'
+                           and p.data_pagamento >= m.inicio and p.data_pagamento < m.fim) as rec_valor,
+                       (select count(*) from checkin c where c.status = 'ATIVO'
+                           and c.data >= m.inicio and c.data < m.fim) as checkins,
+                       (select count(*) from matricula x where x.data_inicio >= m.inicio and x.data_inicio < m.fim)
+                           as novas,
+                       (select count(*) from auditoria au where au.acao = 'MATRICULA_CANCELADA'
+                           and cast(au.ocorrido_em at time zone 'America/Sao_Paulo' as date) >= m.inicio
+                           and cast(au.ocorrido_em at time zone 'America/Sao_Paulo' as date) < m.fim) as cancelamentos
+                  from meses m
+                 order by m.inicio
+                """, new MapSqlParameterSource("de", primeiroMes).addValue("ate", ultimoMes),
+                (rs, i) -> new ResumoDoMes(rs.getString("mes"),
+                        new Contagem(rs.getLong("rec_qtd"), rs.getBigDecimal("rec_valor")), rs.getLong("checkins"),
+                        rs.getLong("novas"), rs.getLong("cancelamentos")));
+    }
+
+    @Override
+    public List<Recebimento> recebimentos(Periodo p) {
+        return jdbc.query("""
+                select pg.data_pagamento, a.nome, pg.valor, pg.forma
+                  from pagamento pg join aluno a on a.id = pg.aluno_id
+                 where pg.status = 'PAGO' and pg.data_pagamento between :de and :ate
+                 order by pg.data_pagamento, lower(a.nome), pg.id
+                """, params(p), (rs, i) -> new Recebimento(rs.getObject("data_pagamento", LocalDate.class),
+                rs.getString("nome"), rs.getBigDecimal("valor"), rs.getString("forma")));
+    }
 }

@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { FormaPagamento, StatusMatricula } from './financeiro';
 import { parametros } from './parametros';
 
@@ -60,6 +60,16 @@ export interface RelatorioFrequencia<A extends Agrupamento> {
 
 export interface FiltroPeriodo { de?: string | null; ate?: string | null }
 
+/** {@code ultimoCheckin} nulo = nunca treinou. */
+export interface AlunoEmRisco {
+  alunoId: string; nome: string; telefone: string; plano: string; ultimoCheckin: string | null; diasSemTreinar: number;
+}
+
+/** {@code mes} no formato AAAA-MM. */
+export interface ResumoDoMes { mes: string; recebidos: Contagem; checkins: number; novasMatriculas: number; cancelamentos: number }
+
+export interface ArquivoBaixado { nome: string; conteudo: Blob }
+
 /** Dashboard e relatórios (perfil ADMIN). */
 @Injectable({ providedIn: 'root' })
 export class RelatoriosApi {
@@ -70,6 +80,21 @@ export class RelatoriosApi {
   }
   financeiro(periodo: FiltroPeriodo = {}): Observable<RelatorioFinanceiro> {
     return this.http.get<RelatorioFinanceiro>('/api/v1/relatorios/financeiro', { params: parametros(periodo) });
+  }
+  evasao(dias?: number): Observable<AlunoEmRisco[]> {
+    return this.http.get<AlunoEmRisco[]>('/api/v1/relatorios/evasao', { params: parametros({ dias }) });
+  }
+  mensal(): Observable<ResumoDoMes[]> {
+    return this.http.get<ResumoDoMes[]>('/api/v1/relatorios/mensal');
+  }
+  /** CSV para planilha; o nome vem do Content-Disposition do servidor. */
+  baixarCsv(relatorio: 'frequencia' | 'recebimentos', filtro: FiltroPeriodo & { agrupar?: Agrupamento }):
+    Observable<ArquivoBaixado> {
+    return this.http.get(`/api/v1/relatorios/${relatorio}.csv`, { params: parametros(filtro), responseType: 'blob',
+      observe: 'response' }).pipe(map((r: HttpResponse<Blob>) => ({
+      nome: /filename="?([^";]+)"?/.exec(r.headers.get('Content-Disposition') ?? '')?.[1] ?? `${relatorio}.csv`,
+      conteudo: r.body ?? new Blob([]),
+    })));
   }
   frequencia<A extends Agrupamento>(agrupar: A, periodo: FiltroPeriodo = {}, pagina?: number,
                                     tamanho?: number): Observable<RelatorioFrequencia<A>> {

@@ -80,5 +80,36 @@ Seleção da academia ativa e módulos: Dashboard, Alunos, Professores, Planos, 
 ## RF12 — Relatórios ✅ Fase 5
 Alunos ativos/inativos; matrículas ativas/vencidas; inadimplentes; pagamentos recebidos/pendentes/atrasados; frequência por período, aluno, horário e professor.
 
-## RF13 — Notificações (estrutura)
-Consumidor de eventos grava notificações pendentes (vencimento, pagamento pendente/atrasado, inadimplência, renovação, confirmação de check-in) por uma porta `CanalNotificacao`; envio real (WhatsApp) em fase posterior.
+## RF13 — Notificações ✅ Fase 6
+- O consumidor Kafka (grupo `locgym-notificacao`) transforma eventos em avisos, um por evento e canal (reentrega não duplica):
+  - cobrança gerada;
+  - cobrança atrasada;
+  - pagamento confirmado;
+  - matrícula vencida;
+  - matrícula renovada;
+  - check-in.
+- **No portal** (aba "Avisos", com contador de não lidos): todos os tipos.
+- **Por WhatsApp:** cobrança gerada ou atrasada e matrícula vencida.
+  - Só quando a academia liga a opção e o aluno tem telefone válido; caso contrário, o aviso fica DESCARTADO, com o motivo.
+  - Envio pela WhatsApp Cloud API (template `locgym_aviso`). Sem credenciais, vai só para o log.
+  - Até 5 tentativas (1 min, 5 min, 30 min, 2 h); erro 4xx é definitivo.
+- O admin vê todas as notificações e reenvia as que falharam (ação auditada).
+
+## RF14 — Pagamento online (PIX) ✅ Fase 6
+- **Gerar:** o aluno gera o PIX da cobrança em aberto mais antiga da matrícula.
+  - BR Code válido, com chave = CNPJ da academia.
+  - Validade de 30 min; o PIX ainda vigente é reaproveitado.
+- **Confirmar:** webhook assinado (HMAC-SHA256), idempotente.
+  - Registra o pagamento pelo fluxo normal (forma PIX), o que ativa ou renova a matrícula.
+  - Se a cobrança já foi quitada por outro meio, o PIX fica PAGO sem quitar de novo.
+- **Provedor simulado:** nos perfis `dev` e `demo`, o portal oferece "Simular pagamento".
+
+## RF15 — Relatórios avançados ✅ Fase 6
+- **Risco de evasão:** alunos ativos, com matrícula ativa, sem treinar há N dias (1 a 180, padrão 14).
+- **Evolução mensal** dos últimos 12 meses: recebido, check-ins, novas matrículas e cancelamentos.
+- **Exportação CSV** de frequência (por dia, aluno, horário ou professor) e de recebimentos, no formato do Excel em pt-BR.
+
+## RF16 — App instalável (PWA) ✅ Fase 6
+- O sistema pode ser instalado no celular a partir do navegador (manifest e ícones).
+- O service worker guarda só o app shell; nada da API fica em cache.
+- Quando há versão nova, o app mostra o aviso "Nova versão disponível".

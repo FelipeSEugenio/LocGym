@@ -42,6 +42,7 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', loadComponent: () => import('./paginas/admin/dashboard/dashboard').then((m) => m.Dashboard) },
+      { path: 'notificacoes', loadComponent: () => import('./paginas/admin/notificacoes/notificacoes-lista').then((m) => m.NotificacoesLista) },
       { path: 'relatorios', loadComponent: () => import('./paginas/admin/relatorios/relatorios').then((m) => m.Relatorios) },
       { path: 'alunos', loadComponent: () => import('./paginas/admin/alunos/alunos-lista').then((m) => m.AlunosLista) },
       { path: 'alunos/novo', loadComponent: () => import('./paginas/admin/alunos/aluno-form').then((m) => m.AlunoForm) },
@@ -78,6 +79,7 @@ export const routes: Routes = [
       { path: 'pagamentos', loadComponent: () => import('./paginas/aluno/pagamentos/meus-pagamentos').then((m) => m.MeusPagamentos) },
       { path: 'horarios', loadComponent: () => import('./paginas/aluno/horarios/meus-horarios').then((m) => m.MeusHorarios) },
       { path: 'frequencia', loadComponent: () => import('./paginas/aluno/frequencia/minha-frequencia').then((m) => m.MinhaFrequencia) },
+      { path: 'avisos', loadComponent: () => import('./paginas/aluno/avisos/meus-avisos').then((m) => m.MeusAvisosPagina) },
       { path: 'meus-dados', loadComponent: () => import('./paginas/aluno/meus-dados/meus-dados').then((m) => m.MeusDados) },
       { path: 'meu-qr', loadComponent: () => import('./paginas/aluno/meu-qr/meu-qr').then((m) => m.MeuQr) },
     ],

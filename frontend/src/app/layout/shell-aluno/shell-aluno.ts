@@ -1,18 +1,23 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
+import { AvisosApi } from '../../core/api/notificacoes';
 import { SeletorContexto } from '../seletor-contexto/seletor-contexto';
 
 /** Layout mobile-first do portal do aluno: abas no topo no desktop, barra inferior no celular. */
 @Component({
   selector: 'app-shell-aluno',
-  imports: [MatToolbarModule, MatButtonModule, MatIconModule, RouterLink, RouterLinkActive, RouterOutlet, SeletorContexto],
+  imports: [MatToolbarModule, MatBadgeModule, MatButtonModule, MatIconModule, RouterLink, RouterLinkActive, RouterOutlet, SeletorContexto],
   template: `
     <mat-toolbar color="primary">
       <span>LocGym</span>
       <span class="espaco"></span>
+      <a mat-icon-button routerLink="avisos" [attr.aria-label]="naoLidos() ? 'Avisos: ' + naoLidos() + ' novos' : 'Avisos'">
+        <mat-icon [matBadge]="naoLidos() || null" matBadgeColor="warn" matBadgeSize="small" aria-hidden="true">notifications</mat-icon></a>
       <a mat-icon-button routerLink="meus-dados" aria-label="Meus dados"><mat-icon>person</mat-icon></a>
       <app-seletor-contexto />
     </mat-toolbar>
@@ -45,6 +50,19 @@ import { SeletorContexto } from '../seletor-contexto/seletor-contexto';
   `,
 })
 export class ShellAluno {
+  private readonly avisos = inject(AvisosApi);
+  readonly naoLidos = signal(0);
+
+  constructor() {
+    this.contarAvisos();
+    const sub = inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.contarAvisos());
+    inject(DestroyRef).onDestroy(() => sub.unsubscribe());
+  }
+
+  private contarAvisos(): void {
+    this.avisos.meus(0, 1).subscribe({ next: (r) => this.naoLidos.set(r.naoLidos), error: () => this.naoLidos.set(0) });
+  }
+
   readonly menu = [
     { rota: 'inicio', rotulo: 'Início', icone: 'home' },
     { rota: 'plano', rotulo: 'Plano', icone: 'card_membership' },

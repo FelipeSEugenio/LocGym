@@ -60,6 +60,15 @@ public class ServicoRelatorios {
 
     static final String ROTULO_LIVRE = "Sem aula (livre)";
 
+    static final int DIAS_EVASAO_PADRAO = 14;
+    static final int DIAS_EVASAO_MAXIMO = 180;
+
+    /** Texto do CSV e o nome sugerido do arquivo. */
+    public record ArquivoCsv(String nome, String conteudo) {}
+
+    private static final java.util.Map<Integer, String> DIAS = java.util.Map.of(1, "Segunda", 2, "Terça", 3, "Quarta",
+            4, "Quinta", 5, "Sexta", 6, "Sábado", 7, "Domingo");
+
     private final ConsultaRelatorios consulta;
     private final Calendario calendario;
 
@@ -150,5 +159,61 @@ public class ServicoRelatorios {
 
     static Double media(long presencas, long aulas) {
         return aulas == 0 ? null : Math.round(presencas * 10.0 / aulas) / 10.0;
+    }
+
+    /** Alunos em risco de evasão: sem treinar há {@code dias} (padrão 14, de 1 a 180). */
+    @Transactional(readOnly = true)
+    public List<ConsultaRelatorios.AlunoEmRisco> evasao(Integer dias) {
+        int n = dias == null ? DIAS_EVASAO_PADRAO : dias;
+        if (n < 1 || n > DIAS_EVASAO_MAXIMO) {
+            throw new RequisicaoInvalidaException("DIAS_INVALIDO", "Informe de 1 a " + DIAS_EVASAO_MAXIMO + " dias");
+        }
+        LocalDate hoje = calendario.hoje();
+        return consulta.evasao(hoje, hoje.minusDays(n));
+    }
+
+    /** Os últimos 12 meses, incluindo o corrente. */
+    @Transactional(readOnly = true)
+    public List<ConsultaRelatorios.ResumoDoMes> mensal() {
+        LocalDate esteMes = calendario.hoje().withDayOfMonth(1);
+        return consulta.mensal(esteMes.minusMonths(11), esteMes);
+    }
+
+    /** Todas as linhas do agrupamento (sem paginação), para planilha. */
+    @Transactional(readOnly = true)
+    public ArquivoCsv csvFrequencia(String agrupar, LocalDate de, LocalDate ate) {
+        Agrupamento modo = agrupamento(agrupar);
+        LocalDate hoje = calendario.hoje();
+        Periodo p = Periodo.de(de, ate, hoje.minusDays(DIAS_PADRAO - 1), hoje);
+        String nome = "frequencia-" + nome(modo) + "-" + p.de() + "-a-" + p.ate() + ".csv";
+        String conteudo = switch (modo) {
+            case DIA -> Csv.gerar(List.of("Data", "Presenças", "Livres"), consulta.frequenciaPorDia(p).stream()
+                    .map(d -> List.<Object>of(d.data(), d.total(), d.livres())).toList());
+            case ALUNO -> Csv.gerar(List.of("Aluno", "Presenças", "Em aulas", "Pontuais", "Último check-in"),
+                    consulta.frequenciaPorAluno(p, 0, 100_000).itens().stream()
+                            .map(a -> List.<Object>of(a.nome(), a.total(), a.comAula(), a.pontuais(), a.ultimoCheckin()))
+                            .toList());
+            case HORARIO -> Csv.gerar(List.of("Dia", "Início", "Fim", "Aula", "Aulas", "Presenças", "Média por aula",
+                    "Pontualidade (%)"), consulta.frequenciaPorHorario(p).stream().map(h -> h.horarioId() == null
+                    ? java.util.Arrays.<Object>asList(null, null, null, ROTULO_LIVRE, null, h.presencas(), null, null)
+                    : java.util.Arrays.<Object>asList(DIAS.get(h.diaSemana()), h.inicio(), h.fim(), h.tipo(), h.aulas(),
+                            h.presencas(), media(h.presencas(), h.aulas()), pct(h.pontuais(), h.presencas())))
+                    .toList());
+            case PROFESSOR -> Csv.gerar(List.of("Professor", "Aulas", "Presenças", "Média por aula", "Pontualidade (%)"),
+                    consulta.frequenciaPorProfessor(p).stream().map(x -> java.util.Arrays.<Object>asList(x.nome(),
+                            x.aulas(), x.presencas(), media(x.presencas(), x.aulas()), pct(x.pontuais(), x.presencas())))
+                            .toList());
+        };
+        return new ArquivoCsv(nome, conteudo);
+    }
+
+    /** Uma linha por cobrança paga no período (padrão: mês corrente). */
+    @Transactional(readOnly = true)
+    public ArquivoCsv csvRecebimentos(LocalDate de, LocalDate ate) {
+        LocalDate hoje = calendario.hoje();
+        Periodo p = Periodo.de(de, ate, hoje.withDayOfMonth(1), hoje);
+        return new ArquivoCsv("recebimentos-" + p.de() + "-a-" + p.ate() + ".csv",
+                Csv.gerar(List.of("Data", "Aluno", "Valor", "Forma"), consulta.recebimentos(p).stream()
+                        .map(r -> List.<Object>of(r.data(), r.aluno(), r.valor(), r.forma())).toList()));
     }
 }

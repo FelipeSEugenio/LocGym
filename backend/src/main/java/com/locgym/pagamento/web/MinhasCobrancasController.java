@@ -16,12 +16,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class MinhasCobrancasController {
 
-    record Proxima(LocalDate vencimento, BigDecimal valor) {}
+    /** A cobrança em aberto de menor vencimento (a que o PIX do portal quita). */
+    record Proxima(UUID id, LocalDate vencimento, BigDecimal valor) {}
 
     record SituacaoResposta(String tipo, LocalDate vencimentoMaisAntigo, Integer diasDeAtraso, Proxima proxima) {
         static SituacaoResposta de(Situacao s) {
             return new SituacaoResposta(s.tipo().name(), s.vencimentoMaisAntigo(), s.diasDeAtraso(),
-                    s.proxima() == null ? null : new Proxima(s.proxima().vencimento(), s.proxima().valor()));
+                    s.proxima() == null ? null : new Proxima(s.proxima().id(), s.proxima().vencimento(), s.proxima().valor()));
         }
     }
 

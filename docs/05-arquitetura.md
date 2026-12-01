@@ -29,7 +29,7 @@ Um único deployable dividido em módulos de negócio verificados pelo **Spring 
 | `frequencia` | Token do QR, check-in, presença manual, correção, histórico | ✅ 4 |
 | `relatorio` | Dashboard e relatórios: consultas SQL de leitura sobre as tabelas dos outros módulos, sob RLS (ADR-024) | ✅ 5 |
 | `demo` | Carga das academias de demonstração no perfil `demo` (script SQL com datas relativas, ADR-025) | ✅ 5 |
-| `notificacao` | Consumo de eventos e notificações | 6 |
+| `notificacao` | Consumidor Kafka idempotente, avisos IN_APP e WhatsApp (porta `CanalNotificacao`: Cloud API ou log), envio com retentativa | ✅ 6 |
 
 ### Camadas (Clean Architecture) dentro de cada módulo
 
@@ -53,6 +53,19 @@ Regras verificadas por ArchUnit: `dominio` não depende de framework nem de outr
 ### Rotina diária multi-tenant
 
 `AgendadorRotinaDiaria` (`@Scheduled` 00:05 America/Sao_Paulo + ShedLock) chama `RotinaDiaria`, que percorre as academias ATIVAS e processa **cada uma numa transação própria com o contexto daquela academia** (`ContextoTenant.sistema`) — o RLS continua valendo; a aplicação nunca usa um papel que ignore RLS. Falha numa academia é registrada (log + métrica `locgym.rotina_diaria.falhas{academia}`) e não impede as demais. No perfil `dev`, `POST /api/v1/dev/rotina-diaria` executa a rotina na hora.
+
+### Agendamento (Fase 6)
+
+`compartilhado/agendamento` liga `@EnableScheduling` e o ShedLock (tabela `shedlock`, relógio do banco) para todos os módulos. Cada tarefa roda em uma instância por vez:
+- rotina diária (00:05);
+- envio de avisos (a cada 30 s);
+- reset da demonstração (cron opcional).
+
+### Pagamento online (Fase 6)
+
+`pagamento` expõe a porta `GatewayPagamento`; hoje o adaptador é um provedor simulado, que gera um BR Code EMV válido.
+
+O webhook `POST /api/v1/webhooks/pagamentos/simulado` é público e vale pela assinatura HMAC do corpo. Ele acha a academia pela função `security definer`, assume o contexto `sistema` dela e quita pelo `ServicoCobrancas`, na mesma transação que marca o PIX como PAGO.
 
 ### Data de negócio
 
@@ -104,6 +117,8 @@ Angular 22 (standalone, signals), Angular Material, rotas com carregamento sob d
 | `/admin/{agenda,recepcao,frequencia}`, `/aluno/meu-qr` | Grade, recepção com câmera, histórico e QR do aluno | ✅ 4 |
 | `/admin/{dashboard,relatorios}` | Dashboard (página inicial do painel) e relatórios com gráficos SVG próprios (ADR-026) | ✅ 5 |
 | `/aluno/{inicio,plano,pagamentos,horarios,frequencia}` | Portal do aluno mobile-first (barra inferior no celular) | ✅ 5 |
+| `/aluno/avisos`, `/admin/notificacoes`, "Pagar com PIX", abas Evasão/Mensal e CSV | Avisos, notificações, PIX e relatórios avançados | ✅ 6 |
+| PWA | `manifest.webmanifest`, ícones e `@angular/service-worker` (só o app shell em cache; aviso de nova versão) | ✅ 6 |
 
 ## Infraestrutura
 

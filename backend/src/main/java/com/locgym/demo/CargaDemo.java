@@ -42,7 +42,7 @@ public class CargaDemo {
     @EventListener(ApplicationReadyEvent.class)
     public void aoIniciar() {
         if (carregar()) {
-            log.info("Dados de demonstração carregados (logins no README; senha {})", SENHA);
+            log.info("Dados de demonstração carregados (logins e senha pública no README)");
         } else {
             log.info("Dados de demonstração já presentes; nada a carregar");
         }
@@ -56,16 +56,21 @@ public class CargaDemo {
             if (Boolean.TRUE.equals(existe)) {
                 return false;
             }
-            jdbc.execute(script().replace("${senha_hash}", new BCryptPasswordEncoder().encode(SENHA)));
+            executarCarga();
             return true;
         }));
     }
 
-    private static String script() {
+    /** Roda o script de carga na transação corrente (usado também pelo reset, depois da limpeza). */
+    void executarCarga() {
+        jdbc.execute(recurso(SCRIPT).replace("${senha_hash}", new BCryptPasswordEncoder().encode(SENHA)));
+    }
+
+    static String recurso(String caminho) {
         try {
-            return new ClassPathResource(SCRIPT).getContentAsString(StandardCharsets.UTF_8);
+            return new ClassPathResource(caminho).getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new UncheckedIOException("Script de demonstração não encontrado: " + SCRIPT, e);
+            throw new UncheckedIOException("Script de demonstração não encontrado: " + caminho, e);
         }
     }
 }

@@ -7,8 +7,9 @@ import { GraficoBarras, ItemGrafico } from '../../../componentes/grafico-barras/
 import { mensagemDeErro } from '../../../core/api/erros';
 import { StatusMatricula } from '../../../core/api/financeiro';
 import {
-  FiltroPeriodo, Indicadores, RelatorioFinanceiro, RelatorioFrequencia, RelatoriosApi,
+  Agrupamento, AlunoEmRisco, FiltroPeriodo, Indicadores, RelatorioFinanceiro, RelatorioFrequencia, RelatoriosApi, ResumoDoMes,
 } from '../../../core/api/relatorios';
+import { Downloads } from '../../../core/arquivos/downloads';
 import { formatarData, formatarMoeda, ROTULO_DIA_SEMANA, ROTULO_FORMA, ROTULO_MATRICULA } from '../rotulos';
 
 const TAMANHO_ALUNOS = 20;
@@ -64,6 +65,7 @@ const STATUS_MATRICULA: StatusMatricula[] = ['ATIVA', 'PENDENTE', 'VENCIDA', 'SU
           </div>
           <h2>Recebido por dia</h2>
           <app-grafico-barras titulo="Valor recebido por dia" [dados]="recebidoPorDia()" [formato]="moeda" />
+          <button mat-stroked-button (click)="exportarRecebimentos()">Exportar recebimentos (CSV)</button>
           <h2>Por forma de pagamento</h2>
           <table class="tabela">
             <thead><tr><th>Forma</th><th class="num">Pagamentos</th><th class="num">Valor</th></tr></thead>
@@ -81,6 +83,12 @@ const STATUS_MATRICULA: StatusMatricula[] = ['ATIVA', 'PENDENTE', 'VENCIDA', 'SU
             ({{ d.resumo.livres }} livres) · pontualidade {{ pct(d.resumo.pontualidadePct) }}</p>
           <app-grafico-barras titulo="Presenças por dia" [dados]="presencasPorDia()" />
         }
+        <div class="exportar">Exportar CSV:
+          <button mat-button (click)="exportarFrequencia('dia')">por dia</button>
+          <button mat-button (click)="exportarFrequencia('aluno')">por aluno</button>
+          <button mat-button (click)="exportarFrequencia('horario')">por horário</button>
+          <button mat-button (click)="exportarFrequencia('professor')">por professor</button>
+        </div>
         <h2>Por horário</h2>
         <table class="tabela">
           <thead><tr><th>Horário</th><th class="num">Aulas</th><th class="num">Presenças</th><th class="num">Média/aula</th>
@@ -125,6 +133,36 @@ const STATUS_MATRICULA: StatusMatricula[] = ['ATIVA', 'PENDENTE', 'VENCIDA', 'SU
           }
         }
       }
+      @case (4) {
+        <p class="nota">Alunos ativos, com matrícula ativa, que não treinam há pelo menos
+          <select class="dias" (change)="diasEvasao(+$any($event.target).value)" aria-label="Dias sem treinar">
+            @for (d of opcoesEvasao; track d) { <option [value]="d" [selected]="d === dias()">{{ d }}</option> }
+          </select> dias. Um bom momento para um contato.</p>
+        <table class="tabela">
+          <thead><tr><th>Aluno</th><th>Telefone</th><th>Plano</th><th>Último treino</th><th class="num">Sem treinar</th></tr></thead>
+          <tbody>
+            @for (a of evasao(); track a.alunoId) {
+              <tr><td>{{ a.nome }}</td><td>{{ a.telefone }}</td><td>{{ a.plano }}</td>
+                <td>{{ a.ultimoCheckin ? data(a.ultimoCheckin) : 'Nunca treinou' }}</td>
+                <td class="num">{{ a.diasSemTreinar }} {{ a.diasSemTreinar === 1 ? 'dia' : 'dias' }}</td></tr>
+            } @empty { <tr><td colspan="5">Ninguém em risco: todos treinaram no período.</td></tr> }
+          </tbody>
+        </table>
+      }
+      @case (5) {
+        <p class="nota">Os últimos 12 meses. Cancelamentos contam a data em que a matrícula foi cancelada.</p>
+        <app-grafico-barras titulo="Recebido por mês" [dados]="recebidoPorMes()" [formato]="moeda" />
+        <table class="tabela mensal">
+          <thead><tr><th>Mês</th><th class="num">Recebido</th><th class="num">Pagamentos</th><th class="num">Check-ins</th>
+            <th class="num">Novas matrículas</th><th class="num">Cancelamentos</th></tr></thead>
+          <tbody>
+            @for (m of mensal(); track m.mes) {
+              <tr><td>{{ mes(m.mes) }}</td><td class="num">{{ moeda(m.recebidos.valor) }}</td><td class="num">{{ m.recebidos.qtd }}</td>
+                <td class="num">{{ m.checkins }}</td><td class="num">{{ m.novasMatriculas }}</td><td class="num">{{ m.cancelamentos }}</td></tr>
+            }
+          </tbody>
+        </table>
+      }
     }
   `,
   styleUrl: '../listas.scss',
@@ -136,13 +174,17 @@ const STATUS_MATRICULA: StatusMatricula[] = ['ATIVA', 'PENDENTE', 'VENCIDA', 'SU
     .tabela th, .tabela td { text-align: left; padding: 8px; border-bottom: 1px solid rgba(0, 0, 0, .08); }
     .tabela .num { text-align: right; font-variant-numeric: tabular-nums; }
     .nota { opacity: .8; }
+    .exportar { margin: 8px 0; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+    .dias { font: inherit; }
     app-grafico-barras { max-width: 900px; }
   `,
 })
 export class Relatorios {
   private readonly api = inject(RelatoriosApi);
+  private readonly downloads = inject(Downloads);
 
-  protected readonly rotulosAbas = ['Alunos', 'Matrículas', 'Financeiro', 'Frequência'];
+  protected readonly rotulosAbas = ['Alunos', 'Matrículas', 'Financeiro', 'Frequência', 'Evasão', 'Mensal'];
+  protected readonly opcoesEvasao = [7, 14, 30, 60];
   protected readonly data = formatarData;
   protected readonly moeda = formatarMoeda;
   protected readonly forma = ROTULO_FORMA;
@@ -157,6 +199,10 @@ export class Relatorios {
   readonly porAluno = signal<RelatorioFrequencia<'aluno'> | null>(null);
   readonly porHorario = signal<RelatorioFrequencia<'horario'> | null>(null);
   readonly porProfessor = signal<RelatorioFrequencia<'professor'> | null>(null);
+  readonly dias = signal(14);
+  readonly evasao = signal<AlunoEmRisco[]>([]);
+  readonly mensal = signal<ResumoDoMes[]>([]);
+  readonly recebidoPorMes = computed<ItemGrafico[]>(() => this.mensal().map((m) => ({ rotulo: this.mes(m.mes), valor: m.recebidos.valor })));
 
   readonly matriculas = computed<ItemGrafico[]>(() => {
     const m = this.indicadores()?.matriculas;
@@ -173,6 +219,8 @@ export class Relatorios {
 
   constructor() {
     this.api.indicadores().subscribe({ next: (i) => this.indicadores.set(i), error: (e) => this.falhou(e) });
+    this.api.mensal().subscribe({ next: (m) => this.mensal.set(m), error: (e) => this.falhou(e) });
+    this.diasEvasao(14);
     this.carregarPeriodo();
   }
 
@@ -190,6 +238,24 @@ export class Relatorios {
     return valor === null || valor === undefined ? '—' : valor.toLocaleString('pt-BR');
   }
 
+  diasEvasao(dias: number): void {
+    this.dias.set(dias);
+    this.api.evasao(dias).subscribe({ next: (e) => this.evasao.set(e), error: (e) => this.falhou(e) });
+  }
+
+  exportarFrequencia(agrupar: Agrupamento): void {
+    this.baixar(this.api.baixarCsv('frequencia', { agrupar, ...this.periodo() }));
+  }
+
+  exportarRecebimentos(): void {
+    this.baixar(this.api.baixarCsv('recebimentos', this.periodo()));
+  }
+
+  /** "2026-11" → "11/2026". */
+  mes(aaaaMm: string): string {
+    return `${aaaaMm.slice(5, 7)}/${aaaaMm.slice(0, 4)}`;
+  }
+
   pct(valor: number | null): string {
     return valor === null || valor === undefined ? '—' : `${valor.toLocaleString('pt-BR')}%`;
   }
@@ -202,6 +268,10 @@ export class Relatorios {
     this.api.frequencia('horario', p).subscribe({ next: (r) => this.porHorario.set(r), error: (e) => this.falhou(e) });
     this.api.frequencia('professor', p).subscribe({ next: (r) => this.porProfessor.set(r), error: (e) => this.falhou(e) });
     this.paginaAlunos(0);
+  }
+
+  private baixar(arquivo: ReturnType<RelatoriosApi['baixarCsv']>): void {
+    arquivo.subscribe({ next: (a) => this.downloads.salvar(a.conteudo, a.nome), error: (e) => this.falhou(e) });
   }
 
   private falhou(e: unknown): void {

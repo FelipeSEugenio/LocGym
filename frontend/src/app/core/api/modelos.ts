@@ -72,5 +72,6 @@ export interface ParametrosCobranca {
 export interface Academia extends DadosAcademia, ParametrosCobranca {
   id: string;
   toleranciaPontualidade: number;
+  notificacoesWhatsapp: boolean;
   status: 'ATIVA' | 'INATIVA';
 }

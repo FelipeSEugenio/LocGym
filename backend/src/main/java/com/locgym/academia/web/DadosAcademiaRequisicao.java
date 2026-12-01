@@ -24,7 +24,8 @@ record DadosAcademiaRequisicao(
         @Min(value = 0, message = "Informe de 0 a 60 dias") @Max(value = 60, message = "Informe de 0 a 60 dias")
         Integer diasCarencia,
         @Min(value = 0, message = "Informe de 0 a 60 minutos") @Max(value = 60, message = "Informe de 0 a 60 minutos")
-        Integer toleranciaPontualidade) {
+        Integer toleranciaPontualidade,
+        Boolean notificacoesWhatsapp) {
 
     /** Nulo quando a requisição não traz os dois parâmetros (mantém os atuais). */
     ParametrosCobranca parametrosCobranca() {

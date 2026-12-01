@@ -1,0 +1,9 @@
+# Kafka gerenciado (Confluent Cloud, Aiven, Redpanda Cloud, MSK…): ative com LOCGYM_PERFIS=prod,demo,kafka-sasl e
+# KAFKA_BOOTSTRAP_SERVERS apontando para o cluster.
+spring:
+  kafka:
+    properties:
+      security.protocol: ${KAFKA_SECURITY_PROTOCOL:SASL_SSL}
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:PLAIN}
+      # ex.: org.apache.kafka.common.security.plain.PlainLoginModule required username="…" password="…";
+      sasl.jaas.config: ${KAFKA_SASL_JAAS_CONFIG}
