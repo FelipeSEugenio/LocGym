@@ -38,8 +38,7 @@ export function formularioAcademia(fb: FormBuilder, valor?: Partial<DadosAcademi
   `,
   styles: `
     .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 16px; }
-    .largo { grid-column: span 2; }
-    @media (max-width: 480px) { .largo { grid-column: auto; } }
+    .largo { grid-column: 1 / -1; }
   `,
 })
 export class CamposAcademia {

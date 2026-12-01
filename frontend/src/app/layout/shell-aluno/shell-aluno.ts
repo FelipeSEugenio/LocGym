@@ -32,7 +32,7 @@ import { SeletorContexto } from '../seletor-contexto/seletor-contexto';
     <main class="conteudo"><router-outlet /></main>
   `,
   styles: `
-    .barra { --ponteira-corpo: #34363e; --mat-toolbar-container-text-color: #fff; --mat-button-text-label-text-color: #fff; --mat-icon-button-icon-color: #fff; background: var(--faixa); color: #fff; }
+    .barra { --foco: #fff; --ponteira-corpo: #34363e; --mat-toolbar-container-text-color: #fff; --mat-button-text-label-text-color: #fff; --mat-icon-button-icon-color: #fff; background: var(--faixa); color: #fff; }
     .barra a, .barra button { color: #fff; }
     .marca { display: flex; align-items: center; gap: 10px; font: 800 22px/1 'Barlow Condensed', sans-serif; }
     .logo { width: 40px; }

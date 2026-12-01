@@ -71,4 +71,9 @@ describe('InicioAluno', () => {
     const el = montar(VIGENTE, { situacao: { tipo: 'EM_DIA', vencimentoMaisAntigo: null, diasDeAtraso: null, proxima: null } }, 0, true);
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Não foi possível carregar');
   });
+
+  it('singularParaUmTreino', () => {
+    const el = montar(VIGENTE, { situacao: { tipo: 'EM_DIA', vencimentoMaisAntigo: null, diasDeAtraso: null, proxima: null } }, 11);
+    expect(el.textContent).toContain('Falta 1 treino para fechar o mês');
+  });
 });

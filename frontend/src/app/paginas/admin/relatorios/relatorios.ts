@@ -194,6 +194,7 @@ export class Relatorios {
 
   private readonly periodo$ = new Subject<FiltroPeriodo>();
   private readonly alunos$ = new Subject<{ periodo: FiltroPeriodo; pagina: number }>();
+  private readonly evasao$ = new Subject<number>();
 
   readonly aba = signal(0);
   readonly periodo = signal<FiltroPeriodo>({});
@@ -229,6 +230,7 @@ export class Relatorios {
     this.ligar(this.periodo$, (p) => this.api.frequencia('dia', p), this.porDia);
     this.ligar(this.periodo$, (p) => this.api.frequencia('horario', p), this.porHorario);
     this.ligar(this.periodo$, (p) => this.api.frequencia('professor', p), this.porProfessor);
+    this.ligar(this.evasao$, (d) => this.api.evasao(d), { set: (v) => this.evasao.set(v ?? []) });
     this.ligar(this.alunos$, (a) => this.api.frequencia('aluno', a.periodo, a.pagina, TAMANHO_ALUNOS), this.porAluno);
     this.api.indicadores().subscribe({ next: (i) => this.indicadores.set(i), error: (e) => this.falhou(e) });
     this.api.mensal().subscribe({ next: (m) => this.mensal.set(m), error: (e) => this.falhou(e) });
@@ -251,7 +253,7 @@ export class Relatorios {
 
   diasEvasao(dias: number): void {
     this.dias.set(dias);
-    this.api.evasao(dias).subscribe({ next: (e) => this.evasao.set(e), error: (e) => this.falhou(e) });
+    this.evasao$.next(dias);
   }
 
   exportarFrequencia(agrupar: Agrupamento): void {

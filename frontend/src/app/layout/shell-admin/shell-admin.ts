@@ -46,14 +46,14 @@ const CELULAR = '(max-width: 899px)';
     </mat-sidenav-container>
   `,
   styles: `
-    .barra { --ponteira-corpo: #34363e; --mat-toolbar-container-text-color: #fff; --mat-button-text-label-text-color: #fff; --mat-icon-button-icon-color: #fff; background: var(--faixa); color: #fff; position: sticky; top: 0; z-index: 3; gap: 4px; }
+    .barra { --foco: #fff; --ponteira-corpo: #34363e; --mat-toolbar-container-text-color: #fff; --mat-button-text-label-text-color: #fff; --mat-icon-button-icon-color: #fff; background: var(--faixa); color: #fff; position: sticky; top: 0; z-index: 3; gap: 4px; }
     .barra button { color: #fff; }
     .marca { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none;
       font: 800 22px/1 'Barlow Condensed', sans-serif; }
     .logo { width: 40px; }
     .espaco { flex: 1; }
     .conteiner { height: calc(100dvh - 64px); }
-    .menu { width: 232px; background: var(--faixa); color: var(--faixa-texto); border-right: 0; border-radius: 0; }
+    .menu { --foco: #fff; width: 232px; background: var(--faixa); color: var(--faixa-texto); border-right: 0; border-radius: 0; }
     nav { display: grid; padding: 8px 0 16px; }
     nav a { display: flex; align-items: center; gap: 14px; padding: 10px 20px 10px 17px; color: var(--faixa-texto);
       text-decoration: none; border-left: 3px solid transparent; font-size: 15px; }

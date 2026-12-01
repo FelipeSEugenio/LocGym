@@ -13,6 +13,8 @@ test('prints do painel admin', async ({ page }) => {
   await page.getByRole('link', { name: 'Relatórios' }).click();
   await page.getByRole('tab', { name: 'Frequência' }).click();
   await expect(page.getByRole('cell', { name: 'Rafael Couto' })).toBeVisible();
+  await page.mouse.move(5, 500);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.screenshot({ path: `${DESTINO}/relatorios.png` });
 
   await page.getByRole('tab', { name: 'Financeiro' }).click();
@@ -33,7 +35,7 @@ test('prints do painel admin', async ({ page }) => {
 });
 
 test('prints do portal do aluno no celular', async ({ browser }) => {
-  const contexto = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
+  const contexto = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
     isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
   const page = await contexto.newPage();
   await entrar(page, 'atrasado@tatame.example');
@@ -59,14 +61,14 @@ test('prints do portal do aluno no celular', async ({ browser }) => {
 });
 
 test('prints no modo escuro e página inicial', async ({ browser }) => {
-  const claro = await browser.newContext({ viewport: { width: 1366, height: 860 }, locale: 'pt-BR' });
+  const claro = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1366, height: 860 }, locale: 'pt-BR' });
   const inicio = await claro.newPage();
   await inicio.goto('/');
   await expect(inicio.getByRole('heading', { name: 'Experimente com a academia de demonstração' })).toBeVisible();
   await inicio.screenshot({ path: `${DESTINO}/inicio.png` });
   await claro.close();
 
-  const escuro = await browser.newContext({ viewport: { width: 1366, height: 860 }, colorScheme: 'dark', locale: 'pt-BR',
+  const escuro = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1366, height: 860 }, colorScheme: 'dark', locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo' });
   const page = await escuro.newPage();
   await entrar(page, 'admin@tatame.example');
@@ -74,7 +76,7 @@ test('prints no modo escuro e página inicial', async ({ browser }) => {
   await page.screenshot({ path: `${DESTINO}/dashboard-escuro.png` });
   await escuro.close();
 
-  const celular = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true,
+  const celular = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true,
     hasTouch: true, colorScheme: 'dark', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
   const portal = await celular.newPage();
   await entrar(portal, 'aluno@tatame.example');

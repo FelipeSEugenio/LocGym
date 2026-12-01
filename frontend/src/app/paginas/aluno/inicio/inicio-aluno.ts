@@ -39,7 +39,7 @@ import { diaDaSemanaIso, proximaAula } from '../proxima-aula';
         <div class="linha-info"><strong>Treinos neste mês</strong>
           <span>{{ treinos() ?? '—' }} de {{ metaTotal }}</span></div>
         <app-ponteira [graus]="meta().graus" [altura]="18" [destaque]="0.55" />
-        <p class="rotulo">{{ meta().completa ? 'Meta do mês completa. Oss!' : 'Faltam ' + meta().faltam + ' treinos para fechar o mês' }}</p>
+        <p class="rotulo">{{ meta().completa ? 'Meta do mês completa. Oss!' : (meta().faltam === 1 ? 'Falta 1 treino' : 'Faltam ' + meta().faltam + ' treinos') + ' para fechar o mês' }}</p>
       </mat-card-content>
     </mat-card>
     <div class="blocos">

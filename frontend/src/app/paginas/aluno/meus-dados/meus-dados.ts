@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { catchError, of } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
 import { AlunosApi } from '../../../core/api/cadastros';
@@ -27,7 +28,11 @@ import { formatarCpf, ROTULO_STATUS } from '../../admin/rotulos';
         </mat-card-content>
       </mat-card>
     } @else {
-      <p>Carregando seus dados…</p>
+      @if (erro()) {
+        <p class="erro" role="alert">Não foi possível carregar seus dados. Tente de novo em instantes.</p>
+      } @else {
+        <p>Carregando seus dados…</p>
+      }
     }
   `,
   styles: `
@@ -35,10 +40,15 @@ import { formatarCpf, ROTULO_STATUS } from '../../admin/rotulos';
     dt { font-weight: 500; }
     dd { margin: 0; }
     .nota { opacity: 0.7; }
+    .erro { color: var(--alerta-texto); }
   `,
 })
 export class MeusDados {
-  readonly aluno = toSignal(inject(AlunosApi).meusDados());
+  readonly erro = signal(false);
+  readonly aluno = toSignal(inject(AlunosApi).meusDados().pipe(catchError(() => {
+    this.erro.set(true);
+    return of(undefined);
+  })));
   readonly status = ROTULO_STATUS;
 
   cpf(valor: string): string {

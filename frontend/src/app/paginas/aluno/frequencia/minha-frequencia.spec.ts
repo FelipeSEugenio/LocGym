@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { MeusCheckins, PortalApi } from '../../../core/api/portal';
 import { MinhaFrequencia } from './minha-frequencia';
 
@@ -45,5 +45,33 @@ describe('MinhaFrequencia', () => {
     fixture.componentInstance.filtrar('2026-12-01', '2026-11-01');
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent).toContain('Período inválido');
+  });
+
+  it('erroAoFiltrarMantemOPeriodoAnterior', () => {
+    const checkins = vi.fn().mockReturnValueOnce(of({ ...RESPOSTA, total: 40 }))
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 }))).mockReturnValue(of(RESPOSTA));
+    TestBed.configureTestingModule({ imports: [MinhaFrequencia], providers: [{ provide: PortalApi, useValue: { checkins } }] });
+    const fixture = TestBed.createComponent(MinhaFrequencia);
+    fixture.detectChanges();
+    const anterior = fixture.componentInstance.periodo();
+    fixture.componentInstance.filtrar('2026-10-01', '2026-10-31');
+    expect(fixture.componentInstance.periodo()).toEqual(anterior);
+    fixture.componentInstance.carregarMais();
+    expect(checkins).toHaveBeenLastCalledWith({ ...anterior, pagina: 1, tamanho: 20 });
+  });
+
+  it('respostaAntigaDoFiltroEhDescartada', () => {
+    const antiga = new Subject<unknown>();
+    const nova = new Subject<unknown>();
+    const checkins = vi.fn().mockReturnValueOnce(of(RESPOSTA)).mockReturnValueOnce(antiga).mockReturnValueOnce(nova);
+    TestBed.configureTestingModule({ imports: [MinhaFrequencia], providers: [{ provide: PortalApi, useValue: { checkins } }] });
+    const fixture = TestBed.createComponent(MinhaFrequencia);
+    fixture.detectChanges();
+    fixture.componentInstance.filtrar('2026-09-01', '2026-09-30');
+    fixture.componentInstance.filtrar('2026-10-01', '2026-10-31');
+    nova.next({ ...RESPOSTA, resumo: { total: 5, comAula: 5, pontuais: 5 } });
+    antiga.next({ ...RESPOSTA, resumo: { total: 99, comAula: 0, pontuais: 0 } });
+    expect(fixture.componentInstance.dados()?.resumo.total).toBe(5);
+    expect(fixture.componentInstance.periodo()).toEqual({ de: '2026-10-01', ate: '2026-10-31' });
   });
 });

@@ -84,4 +84,9 @@ describe('Inicio', () => {
     expect(el.querySelectorAll('.recurso')).toHaveLength(3);
     expect(el.querySelector('app-ponteira')).not.toBeNull();
   });
+
+  it('rodapeTemLinkParaORepositorio', () => {
+    const { el } = renderizar('online');
+    expect(el.querySelector('footer a[href="https://github.com/FelipeSEugenio/LocGym"]')).not.toBeNull();
+  });
 });

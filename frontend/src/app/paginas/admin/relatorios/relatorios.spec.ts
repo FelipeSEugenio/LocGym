@@ -154,4 +154,19 @@ describe('Relatorios', () => {
     expect(fixture.componentInstance.financeiro()).toBeNull();
     expect(fixture.componentInstance.erro()).toBe('Período inválido');
   });
+
+  it('evasaoDescartaRespostaAntigaELimpaNoErro', () => {
+    const antiga = new Subject<unknown>();
+    const fake = api({});
+    const lista = [{ alunoId: 'a9', nome: 'Zeca', telefone: '1', plano: 'Mensal', ultimoCheckin: null, diasSemTreinar: 70 }];
+    const evasao = vi.fn().mockReturnValueOnce(of([])).mockReturnValueOnce(antiga).mockReturnValueOnce(of(lista))
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    const fixture = montar({ ...fake, evasao });
+    fixture.componentInstance.diasEvasao(7);
+    fixture.componentInstance.diasEvasao(60);
+    antiga.next([{ ...lista[0], nome: 'Antigo' }]);
+    expect(fixture.componentInstance.evasao().map((a) => a.nome)).toEqual(['Zeca']);
+    fixture.componentInstance.diasEvasao(30);
+    expect(fixture.componentInstance.evasao()).toEqual([]);
+  });
 });

@@ -1,6 +1,6 @@
 :host { display: flex; flex-direction: column; min-height: 100dvh; }
 
-.faixa { --ponteira-corpo: #34363e; background: var(--faixa); color: #fff; padding: 16px max(5vw, 16px) clamp(32px, 6vw, 72px); }
+.faixa { --foco: #fff; --ponteira-corpo: #34363e; background: var(--faixa); color: #fff; padding: 16px max(5vw, 16px) clamp(32px, 6vw, 72px); }
 .topo { display: flex; justify-content: space-between; align-items: center; max-width: 1180px; margin: 0 auto; }
 .marca { display: flex; align-items: center; gap: 10px; font: 800 22px/1 'Barlow Condensed', sans-serif; }
 .logo { width: 44px; }
@@ -36,6 +36,7 @@
 
 .rodape { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 16px max(5vw, 16px);
   border-top: 1px solid var(--mat-sys-outline-variant); color: var(--texto-suave); font-size: 14px; }
+.rodape a { color: inherit; font-weight: 600; margin-left: 6px; }
 .status { display: inline-flex; align-items: center; gap: 6px; }
 .status mat-icon { font-size: 18px; width: 18px; height: 18px; }
 .status--online { color: var(--ok-texto); }

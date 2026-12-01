@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import { AlunosApi } from '../../../core/api/cadastros';
 import { MeusDados } from './meus-dados';
 
@@ -23,5 +24,13 @@ describe('MeusDados', () => {
     expect(texto).toContain('bia@x.com');
     expect(texto).toContain('529.982.247-25');
     expect(texto).toContain('Inativo');
+  });
+
+  it('erroMostraMensagem', () => {
+    TestBed.configureTestingModule({ imports: [MeusDados], providers: [{ provide: AlunosApi,
+      useValue: { meusDados: () => throwError(() => new HttpErrorResponse({ status: 500 })) } }] });
+    const fixture = TestBed.createComponent(MeusDados);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).not.toBeNull();
   });
 });
