@@ -17,12 +17,14 @@ import { RouterLink } from '@angular/router';
     </mat-card>
   `,
   styles: `
-    .cartao { height: 100%; }
-    .titulo { font-size: 14px; opacity: .75; }
-    .valor { font-size: 32px; font-weight: 600; margin: 4px 0; font-variant-numeric: tabular-nums; }
-    .detalhe { font-size: 13px; opacity: .75; }
-    .ver { display: inline-block; margin-top: 8px; font-size: 13px; }
-    .alerta .valor { color: var(--mat-sys-error, #b3261e); }
+    .cartao { height: 100%; border-radius: 4px 4px 10px 10px; border-top: 3px solid var(--mat-sys-on-surface); }
+    .titulo { font: 500 15px/1.3 Barlow, sans-serif; letter-spacing: 0; color: var(--texto-suave); }
+    .valor { font: 800 clamp(30px, 3vw, 40px)/1.05 'Barlow Condensed', sans-serif; margin: 6px 0 4px;
+      font-variant-numeric: tabular-nums; }
+    .detalhe { font-size: 14px; color: var(--texto-suave); }
+    .ver { display: inline-block; margin-top: 10px; font-size: 14px; color: var(--mat-sys-primary); font-weight: 600; }
+    .alerta { border-top-color: var(--ponteira); }
+    .alerta .valor { color: var(--alerta-texto); }
   `,
 })
 export class CartaoIndicador {

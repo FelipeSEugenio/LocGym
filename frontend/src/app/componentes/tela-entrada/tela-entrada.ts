@@ -18,7 +18,7 @@ import { Ponteira } from '../ponteira/ponteira';
   `,
   styles: `
     .tela { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
-    .faixa { background: var(--faixa); color: #fff; padding: clamp(24px, 4vw, 48px); display: flex; flex-direction: column;
+    .faixa { --ponteira-corpo: #34363e; background: var(--faixa); color: #fff; padding: clamp(24px, 4vw, 48px); display: flex; flex-direction: column;
       justify-content: space-between; gap: 32px; }
     .marca { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none;
       font: 800 22px/1 'Barlow Condensed', sans-serif; }

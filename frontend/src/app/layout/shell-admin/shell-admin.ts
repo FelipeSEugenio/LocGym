@@ -1,20 +1,31 @@
-import { Component, computed, inject } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { Component, computed, DestroyRef, inject, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
-import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { Ponteira } from '../../componentes/ponteira/ponteira';
 import { AuthService } from '../../core/auth/auth.service';
 import { ContextoService } from '../../core/contexto/contexto.service';
 import { SeletorContexto } from '../seletor-contexto/seletor-contexto';
 
-/** Layout do painel administrativo, organizado por módulos. */
+/** Abaixo desta largura o menu vira gaveta. */
+const CELULAR = '(max-width: 899px)';
+
+/** Layout do painel: menu grafite (a "faixa") fixo no desktop e em gaveta no celular. */
 @Component({
   selector: 'app-shell-admin',
-  imports: [MatToolbarModule, MatSidenavModule, MatListModule, MatIconModule, RouterLink, RouterLinkActive, RouterOutlet, SeletorContexto],
+  imports: [MatToolbarModule, MatSidenavModule, MatButtonModule, MatIconModule, RouterLink, RouterLinkActive,
+    RouterOutlet, SeletorContexto, Ponteira],
   template: `
-    <mat-toolbar color="primary">
-      <span>LocGym — Painel</span>
+    <mat-toolbar class="barra">
+      @if (celular()) {
+        <button mat-icon-button aria-label="Abrir menu" (click)="gaveta.toggle()"><mat-icon>menu</mat-icon></button>
+      }
+      <a routerLink="dashboard" class="marca"><app-ponteira [graus]="4" [altura]="9" class="logo" /> LocGym</a>
       <span class="espaco"></span>
       <app-seletor-contexto />
     </mat-toolbar>
@@ -22,32 +33,47 @@ import { SeletorContexto } from '../seletor-contexto/seletor-contexto';
       <div class="aviso" role="status">Academia inativa — somente leitura. Reative em "Academia".</div>
     }
     <mat-sidenav-container class="conteiner">
-      <mat-sidenav mode="side" opened>
-        <mat-nav-list>
-          @for (item of menu; track item.rota) {
-            <a mat-list-item [routerLink]="item.rota" routerLinkActive="ativo">
-              <mat-icon matListItemIcon>{{ item.icone }}</mat-icon>{{ item.rotulo }}
+      <mat-sidenav #gaveta class="menu" [mode]="celular() ? 'over' : 'side'" [opened]="!celular()">
+        <nav aria-label="Módulos do painel">
+          @for (item of itens; track item.rota) {
+            <a [routerLink]="item.rota" routerLinkActive="ativo">
+              <mat-icon aria-hidden="true">{{ item.icone }}</mat-icon><span>{{ item.rotulo }}</span>
             </a>
           }
-        </mat-nav-list>
+        </nav>
       </mat-sidenav>
       <mat-sidenav-content class="conteudo"><router-outlet /></mat-sidenav-content>
     </mat-sidenav-container>
   `,
   styles: `
+    .barra { --ponteira-corpo: #34363e; background: var(--faixa); color: #fff; position: sticky; top: 0; z-index: 3; gap: 4px; }
+    .barra button { color: #fff; }
+    .marca { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none;
+      font: 800 22px/1 'Barlow Condensed', sans-serif; }
+    .logo { width: 40px; }
     .espaco { flex: 1; }
     .conteiner { height: calc(100dvh - 64px); }
-    mat-sidenav { width: 220px; }
-    .conteudo { padding: 24px; }
+    .menu { width: 232px; background: var(--faixa); color: var(--faixa-texto); border-right: 0; border-radius: 0; }
+    nav { display: grid; padding: 8px 0 16px; }
+    nav a { display: flex; align-items: center; gap: 14px; padding: 10px 20px 10px 17px; color: var(--faixa-texto);
+      text-decoration: none; border-left: 3px solid transparent; font-size: 15px; }
+    nav a:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+    nav a.ativo { color: #fff; font-weight: 600; border-left-color: var(--ponteira); background: rgba(255, 255, 255, .08); }
+    nav mat-icon { font-size: 22px; width: 22px; height: 22px; }
+    .conteudo { padding: clamp(16px, 3vw, 32px); }
     .aviso { background: var(--atencao-fundo); color: var(--atencao-texto); padding: 8px 24px; }
-    .ativo { font-weight: 600; }
+    @media (max-width: 599px) { .conteiner { height: calc(100dvh - 56px); } }
   `,
 })
 export class ShellAdmin {
+  readonly menu = viewChild.required<MatSidenav>('gaveta');
+  readonly celular = toSignal(inject(BreakpointObserver).observe(CELULAR).pipe(map((r) => r.matches)),
+    { initialValue: false });
+
   private readonly auth = inject(AuthService);
   private readonly contexto = inject(ContextoService);
 
-  readonly menu = [
+  readonly itens = [
     { rota: 'dashboard', rotulo: 'Dashboard', icone: 'dashboard' },
     { rota: 'alunos', rotulo: 'Alunos', icone: 'group' },
     { rota: 'professores', rotulo: 'Professores', icone: 'sports_martial_arts' },
@@ -63,6 +89,14 @@ export class ShellAdmin {
     { rota: 'administradores', rotulo: 'Administradores', icone: 'admin_panel_settings' },
     { rota: 'academia', rotulo: 'Academia', icone: 'store' },
   ];
+
+  constructor() {
+    // no celular, escolher um módulo fecha a gaveta
+    const sub = inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
+      if (this.celular()) void this.menu().close();
+    });
+    inject(DestroyRef).onDestroy(() => sub.unsubscribe());
+  }
 
   readonly academiaInativa = computed(() => {
     const ctx = this.contexto.atual();

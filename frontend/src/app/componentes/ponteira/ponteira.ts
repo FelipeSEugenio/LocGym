@@ -15,7 +15,7 @@ import { Component, computed, input } from '@angular/core';
   `,
   styles: `
     :host { display: block; }
-    .faixa { display: flex; justify-content: flex-end; background: var(--faixa, #1b1c21); border-radius: 2px;
+    .faixa { display: flex; justify-content: flex-end; background: var(--ponteira-corpo, var(--faixa, #1b1c21)); border-radius: 2px;
       overflow: hidden; width: 100%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
     .ponta { display: flex; justify-content: flex-end; gap: 12%; padding: 0 6%; background: var(--ponteira, #c8102e);
       min-width: 0; }
