@@ -42,6 +42,11 @@ html {
   --neutro-fundo: light-dark(#eceff1, #2a2d33);
   --neutro-texto: light-dark(#455a64, #c3c8d2);
   --texto-suave: var(--mat-sys-on-surface-variant);
+
+  // Ação principal sempre na cor da ponteira, com texto branco, nos dois temas (o tema escuro do M3
+  // clarearia o vermelho para rosa)
+  --mat-button-filled-container-color: var(--ponteira);
+  --mat-button-filled-label-text-color: #fff;
 }
 
 body {

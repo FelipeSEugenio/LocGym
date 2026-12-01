@@ -46,7 +46,7 @@ const CELULAR = '(max-width: 899px)';
     </mat-sidenav-container>
   `,
   styles: `
-    .barra { --ponteira-corpo: #34363e; background: var(--faixa); color: #fff; position: sticky; top: 0; z-index: 3; gap: 4px; }
+    .barra { --ponteira-corpo: #34363e; --mat-toolbar-container-text-color: #fff; --mat-button-text-label-text-color: #fff; --mat-icon-button-icon-color: #fff; background: var(--faixa); color: #fff; position: sticky; top: 0; z-index: 3; gap: 4px; }
     .barra button { color: #fff; }
     .marca { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none;
       font: 800 22px/1 'Barlow Condensed', sans-serif; }

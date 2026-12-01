@@ -57,3 +57,28 @@ test('prints do portal do aluno no celular', async ({ browser }) => {
   await page.screenshot({ path: `${DESTINO}/portal-qr.png` });
   await contexto.close();
 });
+
+test('prints no modo escuro e página inicial', async ({ browser }) => {
+  const claro = await browser.newContext({ viewport: { width: 1366, height: 860 }, locale: 'pt-BR' });
+  const inicio = await claro.newPage();
+  await inicio.goto('/');
+  await expect(inicio.getByRole('heading', { name: 'Experimente com a academia de demonstração' })).toBeVisible();
+  await inicio.screenshot({ path: `${DESTINO}/inicio.png` });
+  await claro.close();
+
+  const escuro = await browser.newContext({ viewport: { width: 1366, height: 860 }, colorScheme: 'dark', locale: 'pt-BR',
+    timezoneId: 'America/Sao_Paulo' });
+  const page = await escuro.newPage();
+  await entrar(page, 'admin@tatame.example');
+  await expect(page.locator('app-grafico-barras rect.barra')).toHaveCount(30);
+  await page.screenshot({ path: `${DESTINO}/dashboard-escuro.png` });
+  await escuro.close();
+
+  const celular = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true,
+    hasTouch: true, colorScheme: 'dark', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+  const portal = await celular.newPage();
+  await entrar(portal, 'aluno@tatame.example');
+  await expect(portal.getByText('Treinos neste mês')).toBeVisible();
+  await portal.screenshot({ path: `${DESTINO}/portal-inicio-escuro.png` });
+  await celular.close();
+});
