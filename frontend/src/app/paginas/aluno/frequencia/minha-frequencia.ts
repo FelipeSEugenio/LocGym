@@ -20,6 +20,7 @@ const TAMANHO = 20;
       <mat-form-field><mat-label>Até</mat-label><input matInput type="date" #ate [value]="periodo().ate"></mat-form-field>
       <button mat-stroked-button type="submit">Filtrar</button>
     </form>
+    @if (erro()) { <p class="erro" role="alert">{{ erro() }}</p> }
     @if (dados(); as d) {
       <p class="resumo"><strong>{{ d.resumo.total }} {{ d.resumo.total === 1 ? 'treino' : 'treinos' }}</strong>
         @if (pontualidade() !== null) { · {{ pontualidade() }}% pontual }</p>
@@ -38,8 +39,6 @@ const TAMANHO = 20;
       @if (itens().length < d.total) {
         <button mat-button class="mais" (click)="carregarMais()">Carregar mais</button>
       }
-    } @else if (erro()) {
-      <p class="erro" role="alert">{{ erro() }}</p>
     }
   `,
   styleUrl: '../portal.scss',

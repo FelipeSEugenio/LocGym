@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import { MeusCheckins, PortalApi } from '../../../core/api/portal';
 import { MinhaFrequencia } from './minha-frequencia';
 
@@ -33,5 +34,16 @@ describe('MinhaFrequencia', () => {
     fixture.detectChanges();
     fixture.componentInstance.filtrar('2026-10-01', '2026-10-31');
     expect(checkins).toHaveBeenLastCalledWith({ de: '2026-10-01', ate: '2026-10-31', pagina: 0, tamanho: 20 });
+  });
+
+  it('erroAoFiltrarMostraMensagem', () => {
+    const checkins = vi.fn().mockReturnValueOnce(of(RESPOSTA)).mockReturnValueOnce(throwError(() =>
+      new HttpErrorResponse({ status: 400, error: { detail: 'Período inválido' } })));
+    TestBed.configureTestingModule({ imports: [MinhaFrequencia], providers: [{ provide: PortalApi, useValue: { checkins } }] });
+    const fixture = TestBed.createComponent(MinhaFrequencia);
+    fixture.detectChanges();
+    fixture.componentInstance.filtrar('2026-12-01', '2026-11-01');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent).toContain('Período inválido');
   });
 });

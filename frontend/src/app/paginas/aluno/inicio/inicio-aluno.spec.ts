@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import { AlunosApi } from '../../../core/api/cadastros';
 import { MinhasCobrancas, MinhasMatriculas, PortalApi } from '../../../core/api/portal';
 import { InicioAluno } from './inicio-aluno';
@@ -11,7 +12,8 @@ const VIGENTE: MinhasMatriculas = {
   anteriores: [],
 };
 
-function montar(matriculas: MinhasMatriculas, cobrancas: Partial<MinhasCobrancas>) {
+function montar(matriculas: MinhasMatriculas, cobrancas: Partial<MinhasCobrancas>, treinosNoMes = 12,
+                falhar = false) {
   TestBed.configureTestingModule({
     imports: [InicioAluno],
     providers: [provideRouter([]),
@@ -20,7 +22,8 @@ function montar(matriculas: MinhasMatriculas, cobrancas: Partial<MinhasCobrancas
         matriculas: () => of(matriculas),
         cobrancas: () => of({ itens: [], pagina: 0, tamanho: 5, total: 0, ...cobrancas }),
         horarios: () => of([]),
-        checkins: () => of({ itens: [], pagina: 0, tamanho: 1, total: 12, resumo: { total: 12, comAula: 10, pontuais: 9 } }),
+        checkins: vi.fn(() => falhar ? throwError(() => new HttpErrorResponse({ status: 500 }))
+          : of({ itens: [], pagina: 0, tamanho: 1, total: treinosNoMes, resumo: { total: treinosNoMes, comAula: 10, pontuais: 9 } })),
       } }],
   });
   const fixture = TestBed.createComponent(InicioAluno);
@@ -51,5 +54,21 @@ describe('InicioAluno', () => {
     const el = montar({ vigente: null, anteriores: [] },
       { situacao: { tipo: 'EM_DIA', vencimentoMaisAntigo: null, diasDeAtraso: null, proxima: null } });
     expect(el.textContent).toContain('Você não tem matrícula ativa');
+  });
+
+  it('metaEmGrausDoMes', () => {
+    const el = montar(VIGENTE, { situacao: { tipo: 'EM_DIA', vencimentoMaisAntigo: null, diasDeAtraso: null, proxima: null } }, 7);
+    expect(el.querySelector('app-ponteira [role="img"]')?.getAttribute('aria-label')).toBe('2 de 4 graus');
+    expect(el.textContent).toContain('Faltam 5 treinos');
+  });
+
+  it('metaCompletaComDozeTreinos', () => {
+    const el = montar(VIGENTE, { situacao: { tipo: 'EM_DIA', vencimentoMaisAntigo: null, diasDeAtraso: null, proxima: null } }, 12);
+    expect(el.textContent).toContain('Meta do mês completa');
+  });
+
+  it('erroAoCarregarMostraMensagem', () => {
+    const el = montar(VIGENTE, { situacao: { tipo: 'EM_DIA', vencimentoMaisAntigo: null, diasDeAtraso: null, proxima: null } }, 0, true);
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Não foi possível carregar');
   });
 });

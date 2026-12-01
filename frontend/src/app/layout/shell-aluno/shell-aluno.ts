@@ -3,6 +3,7 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
+import { Ponteira } from '../../componentes/ponteira/ponteira';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AvisosApi } from '../../core/api/notificacoes';
@@ -11,10 +12,10 @@ import { SeletorContexto } from '../seletor-contexto/seletor-contexto';
 /** Layout mobile-first do portal do aluno: abas no topo no desktop, barra inferior no celular. */
 @Component({
   selector: 'app-shell-aluno',
-  imports: [MatToolbarModule, MatBadgeModule, MatButtonModule, MatIconModule, RouterLink, RouterLinkActive, RouterOutlet, SeletorContexto],
+  imports: [Ponteira, MatToolbarModule, MatBadgeModule, MatButtonModule, MatIconModule, RouterLink, RouterLinkActive, RouterOutlet, SeletorContexto],
   template: `
-    <mat-toolbar color="primary">
-      <span>LocGym</span>
+    <mat-toolbar class="barra">
+      <span class="marca"><app-ponteira [graus]="4" [altura]="9" class="logo" /> LocGym</span>
       <span class="espaco"></span>
       <a mat-icon-button routerLink="avisos" [attr.aria-label]="naoLidos() ? 'Avisos: ' + naoLidos() + ' novos' : 'Avisos'">
         <mat-icon [matBadge]="naoLidos() || null" matBadgeColor="warn" matBadgeSize="small" aria-hidden="true">notifications</mat-icon></a>
@@ -31,6 +32,10 @@ import { SeletorContexto } from '../seletor-contexto/seletor-contexto';
     <main class="conteudo"><router-outlet /></main>
   `,
   styles: `
+    .barra { --ponteira-corpo: #34363e; background: var(--faixa); color: #fff; }
+    .barra a, .barra button { color: #fff; }
+    .marca { display: flex; align-items: center; gap: 10px; font: 800 22px/1 'Barlow Condensed', sans-serif; }
+    .logo { width: 40px; }
     .espaco { flex: 1; }
     .conteudo { padding: 16px; max-width: 720px; margin: 0 auto; }
     .abas { display: flex; gap: 4px; padding: 8px 16px; max-width: 720px; margin: 0 auto; flex-wrap: wrap; }

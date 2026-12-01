@@ -14,6 +14,7 @@ const TAMANHO = 12;
   imports: [MatButtonModule],
   template: `
     <h2>Pagamentos</h2>
+    @if (erro()) { <p class="erro" role="alert">Não foi possível carregar seus pagamentos. Tente de novo em instantes.</p> }
     @if (dados(); as d) {
       <p class="situacao" [class]="'situacao ' + resumo().classe" role="status">{{ resumo().texto }}</p>
       @if (d.itens.length === 0) {
@@ -40,8 +41,6 @@ const TAMANHO = 12;
           <button mat-button (click)="ir(pagina() + 1)" [disabled]="pagina() + 1 >= paginas()">Próxima</button>
         </div>
       }
-    } @else if (erro()) {
-      <p class="erro" role="alert">Não foi possível carregar seus pagamentos.</p>
     }
     @if (erroPix()) { <p class="erro" role="alert">{{ erroPix() }}</p> }
   `,
@@ -106,8 +105,15 @@ export class MeusPagamentos {
     });
   }
 
+  /** A página só muda quando a resposta chega; em erro, a lista atual fica e a mensagem aparece. */
   ir(pagina: number): void {
-    this.pagina.set(pagina);
-    this.portal.cobrancas(pagina, TAMANHO).subscribe({ next: (c) => this.dados.set(c), error: () => this.erro.set(true) });
+    this.portal.cobrancas(pagina, TAMANHO).subscribe({
+      next: (c) => {
+        this.dados.set(c);
+        this.pagina.set(pagina);
+        this.erro.set(false);
+      },
+      error: () => this.erro.set(true),
+    });
   }
 }

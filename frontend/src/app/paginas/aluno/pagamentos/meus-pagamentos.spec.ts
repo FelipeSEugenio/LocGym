@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import { MinhasCobrancas, PortalApi } from '../../../core/api/portal';
 import { MeusPagamentos } from './meus-pagamentos';
 
@@ -50,5 +51,19 @@ describe('MeusPagamentos', () => {
     expect(gerarPix).toHaveBeenCalledWith('c2');
     expect(dialogo.open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: pix }));
     expect(cobrancas).toHaveBeenCalledTimes(2);
+  });
+
+  it('erroAoPaginarMantemAPaginaEMostraMensagem', () => {
+    const cobrancas = vi.fn().mockReturnValueOnce(of(PAGINA))
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    TestBed.configureTestingModule({ imports: [MeusPagamentos], providers: [{ provide: PortalApi, useValue: { cobrancas } }] });
+    const fixture = TestBed.createComponent(MeusPagamentos);
+    fixture.detectChanges();
+    fixture.componentInstance.ir(1);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.pagina()).toBe(0);
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Não foi possível carregar');
+    expect(el.querySelectorAll('.lista li')).toHaveLength(2);
   });
 });
