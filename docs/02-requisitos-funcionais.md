@@ -71,13 +71,13 @@
 - Presença manual pelo admin (mesmas regras, até 30 dias para trás, nunca no futuro). Correção (o antigo vira CORRIGIDO e nasce um novo) e exclusão lógica, com motivo, auditoria e só para registros dos últimos 30 dias; a correção não reavalia a matrícula.
 - Publica `checkin.registrado`, `checkin.corrigido` e `checkin.excluido`.
 
-## RF10 — Portal do aluno
+## RF10 — Portal do aluno ✅ Fase 5
 Dados cadastrais, matrícula, plano, vencimento, situação financeira, pagamentos, horários, QR Code e histórico de frequência. Responsivo.
 
-## RF11 — Painel administrativo
+## RF11 — Painel administrativo ✅ Fase 5
 Seleção da academia ativa e módulos: Dashboard, Alunos, Professores, Planos, Matrículas, Pagamentos, Inadimplência, Agenda, Frequência, Recepção, Relatórios, Configurações.
 
-## RF12 — Relatórios
+## RF12 — Relatórios ✅ Fase 5
 Alunos ativos/inativos; matrículas ativas/vencidas; inadimplentes; pagamentos recebidos/pendentes/atrasados; frequência por período, aluno, horário e professor.
 
 ## RF13 — Notificações (estrutura)

@@ -29,7 +29,11 @@ App mobile nativo, gateway de pagamento, nota fiscal, financeiro completo, estoq
 - **Fase 1 — Fundação ✅:** monorepo, backend Spring Boot com health checks, migrations e publicação de eventos (outbox → Kafka), frontend Angular, Docker Compose e CI.
 - **Fase 2 — Identidade e cadastros ✅:** login seguro (JWT + refresh rotativo), perfis por academia, isolamento entre academias na aplicação e no banco (RLS), auditoria, cadastros de academias, administradores, alunos, professores e planos, painel administrativo e "Meus dados" do aluno.
 
-Próxima: Fase 3 (matrículas e pagamentos) — veja [08 — Roadmap](08-roadmap.md).
+- **Fase 3 — Matrículas e pagamentos ✅:** matrícula com cobrança recorrente, renovação, suspensão, cancelamento, pagamento e abono, rotina diária multi-tenant e inadimplência.
+- **Fase 4 — Frequência ✅:** grade de horários, QR Code rotativo assinado lido pela câmera na recepção, presença manual, correção/exclusão e histórico.
+- **Fase 5 — Portal e relatórios ✅:** portal do aluno mobile-first, dashboard e relatórios, academias de demonstração carregadas pelo compose e testes E2E com Playwright.
+
+Próxima: Fase 6 (evolução) — veja [08 — Roadmap](08-roadmap.md).
 
 ## Documentos
 

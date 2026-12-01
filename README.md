@@ -2,32 +2,33 @@
 
 [![CI](https://github.com/FelipeSEugenio/LocGym/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeSEugenio/LocGym/actions/workflows/ci.yml)
 
-Sistema web **multi-tenant** de gestão para academias de Jiu-Jitsu: alunos, planos, matrículas com cobrança recorrente, inadimplência, horários, check-in por QR Code e relatórios — cada academia com seus dados totalmente isolados.
+Sistema web **multi-tenant** de gestão para academias de Jiu-Jitsu: alunos, planos, matrículas com cobrança recorrente, inadimplência, grade de horários, check-in por QR Code, portal do aluno e relatórios. Os dados de cada academia ficam isolados na aplicação **e** no banco.
 
-> **Estado:** Fases 1 (Fundação), 2 (Identidade e cadastros), 3 (Matrículas e pagamentos) e 4 (Frequência) concluídas — login seguro, isolamento entre academias na aplicação e no banco (RLS), auditoria, cadastros, matrículas com cobrança recorrente, inadimplência e rotina diária multi-tenant, grade de horários e check-in por QR Code rotativo assinado lido pela câmera na recepção, publicando eventos no Kafka. Próxima: portal do aluno e relatórios — veja o [roadmap](docs/08-roadmap.md).
+Projeto de portfólio: um comando sobe tudo (Postgres, Kafka, backend e frontend), com academias de demonstração prontas para explorar.
 
-## Stack
+![Dashboard do painel administrativo](docs/imagens/dashboard.png)
 
-| Camada | Tecnologia |
-|---|---|
-| Frontend | Angular 22 (standalone + signals), Angular Material, Vitest, ESLint |
-| Backend | Java 21, Spring Boot 4.2, Spring Security (JWT RS256), Spring Modulith, Spring Data JPA/Hibernate (`@TenantId`), Flyway, springdoc-openapi |
-| Dados | PostgreSQL 17 com Row-Level Security |
-| Mensageria | Apache Kafka 4.3 (KRaft), transactional outbox |
-| Testes | JUnit 5, Testcontainers, ArchUnit |
-| Infra | Docker, Docker Compose, GitHub Actions |
+## Destaques
 
-## Arquitetura
+- **Isolamento entre academias em duas camadas:**
+  - filtro de tenant do Hibernate (`@TenantId`);
+  - **Row-Level Security do PostgreSQL** com `FORCE`, com a aplicação conectando por um papel sem `BYPASSRLS`.
+- **Monolito modular** (Spring Modulith) com Clean Architecture por módulo; as fronteiras são verificadas em teste (Modulith + ArchUnit).
+- **Eventos de domínio no Kafka via transactional outbox**: ordem preservada, retry e at-least-once. O backend continua de pé com o Kafka fora do ar.
+- **Cobrança recorrente com recuperação de meses parados** e rotina diária multi-tenant com ShedLock. A inadimplência é derivada, não armazenada.
+- **Check-in por QR Code rotativo assinado** (HMAC-SHA256, renovado a cada 30 s, aceito por 60 s), lido pela câmera na recepção. A escolha da aula e a pontualidade são automáticas.
+- **Portal do aluno mobile-first** e **relatórios** de alunos, matrículas, financeiro e frequência (por dia, aluno, horário e professor). Os relatórios são consultas SQL de leitura sob RLS e os gráficos são SVG, sem biblioteca.
+- **Testes em quatro níveis**:
+  - unidade;
+  - integração com Testcontainers (Postgres e Kafka reais);
+  - arquitetura;
+  - **E2E com Playwright** contra o compose.
 
-```mermaid
-flowchart LR
-    browser([Navegador]) -->|:4200| nginx[frontend<br/>nginx + Angular]
-    nginx -->|/api, /actuator/health| backend[backend<br/>Spring Boot]
-    backend --> pg[(PostgreSQL)]
-    backend -->|outbox relay| kafka[(Kafka)]
-```
+  Tudo roda no GitHub Actions.
 
-Monolito modular com Clean Architecture por módulo, regras de arquitetura verificadas em teste, eventos publicados via transactional outbox (ordem preservada, retry, at-least-once). O backend continua pronto mesmo com o Kafka fora do ar. Detalhes em [docs/05-arquitetura.md](docs/05-arquitetura.md) e nas [decisões técnicas](docs/09-decisoes-tecnicas.md).
+| Portal do aluno (celular) | QR Code de check-in | Relatórios |
+|---|---|---|
+| ![Início do portal do aluno](docs/imagens/portal-inicio.png) | ![QR Code do aluno](docs/imagens/portal-qr.png) | ![Relatório de frequência](docs/imagens/relatorios.png) |
 
 ## Como rodar
 
@@ -38,6 +39,17 @@ cp .env.example .env
 docker compose up -d --build --wait
 ```
 
+Abra **http://localhost:4200** e entre com um dos logins de demonstração:
+
+| E-mail | Senha | O que mostra |
+|---|---|---|
+| `admin@tatame.example` | `demo1234` | Painel da academia **Tatame Norte**: dashboard, relatórios, recepção, matrículas, cobranças… |
+| `aluno@tatame.example` | `demo1234` | Portal do aluno em dia: plano, pagamentos, horários, frequência e QR Code |
+| `atrasado@tatame.example` | `demo1234` | Aluno com pagamento atrasado (ainda na carência): o alerta aparece no portal e na recepção |
+| `multi@demo.example` | `demo1234` | Uma pessoa com dois vínculos: aluno na Tatame Norte e administrador da **Equipe Litoral**, com troca de academia no topo |
+
+> As senhas de demonstração são **públicas**. A carga roda uma única vez, na primeira subida, com datas relativas a hoje: a demo nunca "envelhece". Para subir **sem** dados de demonstração, use `LOCGYM_PERFIS=dev docker compose up -d --build --wait` (ou ajuste no `.env`). Para recomeçar do zero: `docker compose down -v`.
+
 | O quê | Onde |
 |---|---|
 | Aplicação | http://localhost:4200 |
@@ -46,45 +58,85 @@ docker compose up -d --build --wait
 | Métricas | http://localhost:8080/actuator/prometheus |
 | Kafka UI (opcional) | `docker compose --profile tools up -d` → http://localhost:8081 |
 
-### Primeiro acesso
+**Para testar o check-in:**
+1. Abra o "QR Code" do aluno num celular ou numa aba.
+2. Na tela **Recepção** do admin, aponte a câmera para o QR, ou cole o código.
 
-1. Abra http://localhost:4200 e clique em **Criar minha academia** — você cria sua conta e a primeira academia e já entra no painel.
-2. No painel, cadastre planos, professores e alunos. Cada aluno recebe uma senha inicial e troca no primeiro acesso.
-3. Em **Matrículas → Nova matrícula**, matricule um aluno num plano e registre o pagamento da primeira cobrança: a matrícula fica ATIVA. **Cobranças** e **Inadimplência** mostram a situação financeira. Para ver a rotina diária agir na hora (perfil `dev`), chame `POST /api/v1/dev/rotina-diaria` com o token de um admin.
-4. Para ver o portal do aluno, saia e entre com o e-mail e a senha inicial do aluno.
+A câmera do navegador só funciona em `localhost` ou HTTPS.
+
+**Para criar a sua própria academia:** clique em **Criar minha academia** na tela inicial.
 
 | Variável (`.env`) | Para quê |
 |---|---|
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` | Dono do schema — usado pelas migrations. |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` | Dono do schema, usado pelas migrations. |
 | `DB_APP_USER` / `DB_APP_PASSWORD` | Papel da aplicação (`locgym_app`), sem permissão para ignorar o RLS. |
+| `LOCGYM_PERFIS` | `dev,demo` (padrão) carrega a demonstração; `dev` sobe vazio. |
 | `JWT_CHAVE_PRIVADA` (opcional) | Chave RSA (PEM PKCS#8) que assina os tokens. Sem ela, uma chave temporária é gerada a cada subida e as sessões não sobrevivem a reinícios. |
-| `CHECKIN_CHAVE_QR` (opcional) | Chave HMAC do QR de check-in (Base64 de 32 bytes: `openssl rand -base64 32`). Sem ela, uma temporária é gerada a cada subida. A câmera do navegador só funciona em `localhost` ou HTTPS. |
+| `CHECKIN_CHAVE_QR` (opcional) | Chave HMAC do QR de check-in (Base64 de 32 bytes: `openssl rand -base64 32`). Sem ela, uma temporária é gerada a cada subida. |
 
-Parar: `docker compose down` (os dados ficam nos volumes; `docker compose down -v` apaga tudo).
+Parar: `docker compose down`. Os dados ficam nos volumes; `docker compose down -v` apaga tudo.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    browser([Navegador]) -->|:4200| nginx[frontend<br/>nginx + Angular]
+    nginx -->|/api, /actuator/health| backend[backend<br/>Spring Boot]
+    backend -->|JPA / JDBC sob RLS| pg[(PostgreSQL)]
+    backend -->|outbox relay| kafka[(Kafka)]
+    subgraph backend_modulos [Módulos do backend]
+      direction TB
+      identidade --- academia --- aluno --- professor --- plano
+      matricula --- pagamento --- agenda --- frequencia --- relatorio
+    end
+```
+
+Monolito modular com Clean Architecture por módulo (`dominio`, `aplicacao`, `infraestrutura`, `web`). Os módulos se falam por APIs públicas e eventos. Os relatórios são a exceção documentada: leem as tabelas por SQL, sempre sob RLS.
+
+Detalhes em [docs/05-arquitetura.md](docs/05-arquitetura.md); as justificativas estão nas [decisões técnicas](docs/09-decisoes-tecnicas.md), em formato ADR.
+
+## Stack
+
+| Camada | Tecnologia |
+|---|---|
+| Frontend | Angular 22 (standalone + signals), Angular Material, Vitest, ESLint |
+| Backend | Java 21, Spring Boot 4.2, Spring Security (JWT RS256), Spring Modulith, Spring Data JPA/Hibernate (`@TenantId`), Flyway, springdoc-openapi |
+| Dados | PostgreSQL 17 com Row-Level Security |
+| Mensageria | Apache Kafka 4.3 (KRaft), transactional outbox |
+| Testes | JUnit 5, Testcontainers, ArchUnit, Vitest, Playwright |
+| Infra | Docker, Docker Compose, GitHub Actions |
 
 ## Desenvolvimento
 
-Pré-requisitos adicionais: **JDK 21** e **Node 24** (Docker continua necessário para os testes de integração).
+Pré-requisitos adicionais: **JDK 21** e **Node 24**. O Docker continua necessário para os testes de integração.
 
 ```bash
-# Backend — testes unitários, de arquitetura e de integração (Testcontainers)
+# Backend: testes unitários, de arquitetura e de integração (Testcontainers)
 cd backend && ./mvnw verify
 
 # Frontend
 cd frontend && npm ci
 npx ng lint && npx ng test --watch=false && npx ng build
 npx ng serve            # http://localhost:4200, com proxy para o backend em :8080
+
+# E2E (com o compose de demonstração no ar)
+cd e2e && npm ci && npx playwright install chromium
+npx playwright test --project=chromium
+npm run prints          # regera os prints do README em docs/imagens
 ```
 
 Para rodar o backend fora do Docker contra a infraestrutura do compose:
-`docker compose up -d postgres kafka` e `KAFKA_BOOTSTRAP_SERVERS=localhost:9094 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`.
+`docker compose up -d postgres kafka` e `KAFKA_BOOTSTRAP_SERVERS=localhost:9094 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,demo`.
+
+Para ver a rotina diária agir na hora (perfil `dev`): `POST /api/v1/dev/rotina-diaria` com o token de um admin.
 
 ## Estrutura
 
 ```
 ├── backend/            Spring Boot (com.locgym.<modulo>/{dominio,aplicacao,infraestrutura,web})
-├── frontend/           Angular (core/, layout/, paginas/)
-├── docs/               documentação técnica (01–09) e specs/planos
+├── frontend/           Angular (core/, layout/, componentes/, paginas/)
+├── e2e/                Playwright (fluxos principais e prints)
+├── docs/               documentação técnica (01–09), imagens e planejamento
 ├── docker-compose.yml
 └── .github/workflows/  CI
 ```

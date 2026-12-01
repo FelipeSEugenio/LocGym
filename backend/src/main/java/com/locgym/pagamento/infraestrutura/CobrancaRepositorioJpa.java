@@ -129,4 +129,17 @@ class CobrancaRepositorioJpa implements CobrancaRepositorio {
         var page = dados.findAll(spec, PageRequest.of(pagina, tamanho, Sort.by("vencimento", "id")));
         return new Pagina<>(page.map(CobrancaJpa::paraDominio).getContent(), pagina, tamanho, page.getTotalElements());
     }
+
+    @Override
+    public Pagina<Cobranca> doAlunoRecentes(UUID alunoId, int pagina, int tamanho) {
+        var page = dados.findByAlunoId(alunoId, PageRequest.of(pagina, tamanho,
+                Sort.by(Sort.Order.desc("vencimento"), Sort.Order.desc("id"))));
+        return new Pagina<>(page.map(CobrancaJpa::paraDominio).getContent(), pagina, tamanho, page.getTotalElements());
+    }
+
+    @Override
+    public List<Cobranca> emAbertoDoAluno(UUID alunoId) {
+        return dados.findByAlunoIdAndStatusInOrderByVencimentoAscIdAsc(alunoId, EM_ABERTO).stream()
+                .map(CobrancaJpa::paraDominio).toList();
+    }
 }

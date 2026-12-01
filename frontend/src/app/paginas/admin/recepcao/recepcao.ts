@@ -48,7 +48,7 @@ const RECARREGAR_AULAS_MS = 60_000;
         </div>
       }
     </div>
-    <form class="colar" (ngSubmit)="registrarDigitado()">
+    <form class="colar" (submit)="$event.preventDefault(); registrarDigitado()">
       <mat-form-field class="campo"><mat-label>Colar código do QR</mat-label>
         <input matInput [formControl]="tokenDigitado" autocomplete="off" /></mat-form-field>
       <button mat-flat-button type="submit">Registrar</button>

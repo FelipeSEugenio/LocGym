@@ -1,0 +1,12 @@
+{
+  "name": "locgym-e2e",
+  "private": true,
+  "description": "Testes ponta a ponta do LocGym (Playwright) contra o docker compose com os dados de demonstração.",
+  "scripts": {
+    "test": "playwright test",
+    "prints": "playwright test --project=prints"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

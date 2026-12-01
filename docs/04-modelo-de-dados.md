@@ -194,6 +194,10 @@ erDiagram
     }
 ```
 
-## Planejado (Fase 5)
+## Relatórios e demonstração (Fase 5)
+
+Sem tabelas novas: os relatórios leem as tabelas acima sob RLS (ADR-024), e a carga de demonstração grava nelas pelo script `db/demo/carga.sql`, que fica fora das migrations (ADR-025).
+
+## Planejado (Fase 6)
 
 `notificacao` — de tenant, com `academia_id` + RLS.

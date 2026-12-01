@@ -27,7 +27,9 @@ Um único deployable dividido em módulos de negócio verificados pelo **Spring 
 | `matricula` | Matrículas, vigência, rotina diária, inadimplência | ✅ 3 |
 | `agenda` | Horários e aulas (API pública `Agenda`: aulas abertas, garantir aula) | ✅ 4 |
 | `frequencia` | Token do QR, check-in, presença manual, correção, histórico | ✅ 4 |
-| `relatorio`, `notificacao` | Indicadores; consumo de eventos | 5 |
+| `relatorio` | Dashboard e relatórios: consultas SQL de leitura sobre as tabelas dos outros módulos, sob RLS (ADR-024) | ✅ 5 |
+| `demo` | Carga das academias de demonstração no perfil `demo` (script SQL com datas relativas, ADR-025) | ✅ 5 |
+| `notificacao` | Consumo de eventos e notificações | 6 |
 
 ### Camadas (Clean Architecture) dentro de cada módulo
 
@@ -97,7 +99,11 @@ Angular 22 (standalone, signals), Angular Material, rotas com carregamento sob d
 | `/` | Página inicial com status do backend | ✅ 1 |
 | `/login`, `/criar-academia`, `/trocar-senha`, `/selecionar-academia`, `/nova-academia` | Sessão e escolha de academia | ✅ 2 |
 | `/admin/{alunos,professores,planos,administradores,academia}` | Painel por módulos | ✅ 2 |
-| `/aluno/meus-dados` | Portal do aluno (somente leitura) | ✅ 2; demais telas na Fase 5 |
+| `/aluno/meus-dados` | Dados cadastrais do aluno (somente leitura) | ✅ 2 |
+| `/admin/{matriculas,cobrancas,inadimplencia}` | Matrículas, cobranças e inadimplência | ✅ 3 |
+| `/admin/{agenda,recepcao,frequencia}`, `/aluno/meu-qr` | Grade, recepção com câmera, histórico e QR do aluno | ✅ 4 |
+| `/admin/{dashboard,relatorios}` | Dashboard (página inicial do painel) e relatórios com gráficos SVG próprios (ADR-026) | ✅ 5 |
+| `/aluno/{inicio,plano,pagamentos,horarios,frequencia}` | Portal do aluno mobile-first (barra inferior no celular) | ✅ 5 |
 
 ## Infraestrutura
 

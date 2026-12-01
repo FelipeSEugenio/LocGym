@@ -101,3 +101,18 @@ Spring Boot 4.2, Spring Modulith 2.2, Java 21, PostgreSQL 17, Apache Kafka 4.3 (
 ## ADR-023 — Token do QR: HMAC-SHA256, 60 s, sem estado (aceita, Fase 4)
 **Decisão:** `base64url(payload).base64url(HMAC)` com aluno, academia, emissão e nonce (48 bytes; ~108 caracteres). O portal renova a cada 30 s; a recepção aceita até 60 s (folga de relógio e rede) e recusa emissão mais de 5 s no futuro e token de outra academia. Chave em `CHECKIN_CHAVE_QR` (Base64, ≥ 32 bytes); vazia gera uma temporária a cada subida. O nonce não é guardado: reuso dentro dos 60 s cai na regra de duplicado.
 **Consequências:** captura de tela vale no máximo um minuto; nenhum segredo no navegador; várias instâncias precisam da mesma chave.
+
+## ADR-024 — Relatórios por SQL de leitura entre módulos (aceita, Fase 5)
+**Contexto:** os relatórios cruzam alunos, matrículas, cobranças, aulas, professores e check-ins. Pelas APIs públicas, seriam necessárias interfaces novas em cinco módulos só para devolver números; projeções alimentadas pelo Kafka trariam consistência eventual e reprocessamento.
+**Decisão:** o módulo `relatorio` lê as tabelas por SQL (`NamedParameterJdbcTemplate`), **somente leitura** e sempre sob o RLS da academia do contexto. Não depende de nenhum módulo em Java. A exceção vale só para leitura: escrever continua exclusivo do módulo dono da tabela.
+**Consequências:** uma consulta por número, rápida e fácil de conferir; uma mudança de esquema pode quebrar relatório, e por isso o `RelatoriosIT` confere cada número com um cenário montado à mão. As definições são as das telas existentes (inadimplente = aluno com cobrança ATRASADO; frequência = check-ins ATIVOS).
+
+## ADR-025 — Carga de demonstração por script SQL com datas relativas (aceita, Fase 5)
+**Decisão:** o perfil `demo` (ligado por padrão no compose) executa `db/demo/carga.sql` uma vez, na subida: se a academia de demonstração já existe, não faz nada. O script roda com o usuário da aplicação e define `app.academia_id` por academia (RLS). Todas as datas derivam de "hoje" em São Paulo, os ids vêm de chaves fixas (md5) e a senha pública é codificada em BCrypt na hora da carga.
+**Alternativa descartada:** chamar os serviços de aplicação. As regras de domínio impedem justamente o que a demo precisa: histórico de 60 dias de presença, cobranças atrasadas no passado e matrículas vencidas.
+**Consequências:** a demo nunca envelhece. A carga não gera eventos no outbox nem auditoria. Como ela não passa pelo domínio, o `CargaDemoIT` roda a rotina diária logo depois e exige que **nada mude**, o que prova que os dados estão coerentes com as regras de cobrança e vencimento.
+
+## ADR-026 — Gráficos em SVG próprio, sem biblioteca (aceita, Fase 5)
+**Decisão:** um componente `grafico-barras` (vertical e horizontal) em SVG/CSS, com `aria-label` por barra e uma tabela de dados visível só a leitores de tela.
+**Motivos:** só precisamos de barras; bibliotecas de gráfico usam canvas, que o jsdom dos testes não tem (o mesmo problema do QR na Fase 4); e evita dependências CommonJS no build.
+**Consequências:** menos recursos visuais (sem tooltip animado nem zoom) em troca de zero dependências e testes simples.

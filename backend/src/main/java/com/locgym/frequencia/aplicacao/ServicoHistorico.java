@@ -8,6 +8,9 @@ import com.locgym.compartilhado.tempo.Calendario;
 import com.locgym.frequencia.dominio.Checkin;
 import com.locgym.frequencia.dominio.CheckinRepositorio;
 import com.locgym.frequencia.dominio.CheckinRepositorio.FiltroCheckins;
+import com.locgym.frequencia.dominio.CheckinRepositorio.ResumoCheckins;
+import com.locgym.compartilhado.erros.NaoEncontradoException;
+import com.locgym.compartilhado.tenancy.TenantContext;
 import com.locgym.frequencia.dominio.StatusCheckin;
 import java.time.LocalDate;
 import java.util.Map;
@@ -21,6 +24,12 @@ public class ServicoHistorico {
 
     /** {@code aula} nula = check-in livre. */
     public record ItemHistorico(Checkin checkin, String alunoNome, AulaRegistrada aula) {}
+
+    /** Período padrão do portal: os últimos 30 dias, contando hoje (o mesmo dos relatórios). */
+    static final int DIAS_PORTAL = 30;
+
+    /** Portal do aluno: página do histórico e resumo do período inteiro. */
+    public record MinhaFrequencia(Pagina<ItemHistorico> pagina, ResumoCheckins resumo) {}
 
     private final CheckinRepositorio checkins;
     private final Alunos alunos;
@@ -47,5 +56,17 @@ public class ServicoHistorico {
                 encontrados.itens().stream().map(Checkin::aulaId).filter(Objects::nonNull).distinct().toList());
         return encontrados.mapear(c -> new ItemHistorico(c, nomes.get(c.alunoId()),
                 c.aulaId() == null ? null : aulas.get(c.aulaId())));
+    }
+
+    /** Check-ins ATIVOS do aluno do usuário logado; período padrão: últimos 30 dias. */
+    @Transactional(readOnly = true)
+    public MinhaFrequencia doUsuarioAtual(LocalDate de, LocalDate ate, int pagina, int tamanho) {
+        UUID alunoId = alunos.idDoUsuario(TenantContext.exigir().usuarioId())
+                .orElseThrow(() -> new NaoEncontradoException("Aluno não encontrado"));
+        LocalDate hoje = calendario.hoje();
+        var filtro = new FiltroCheckins(alunoId, null, de != null ? de : hoje.minusDays(DIAS_PORTAL - 1),
+                ate != null ? ate : hoje, StatusCheckin.ATIVO);
+        return new MinhaFrequencia(listar(alunoId, null, filtro.de(), filtro.ate(), StatusCheckin.ATIVO, pagina,
+                tamanho), checkins.resumo(filtro));
     }
 }
