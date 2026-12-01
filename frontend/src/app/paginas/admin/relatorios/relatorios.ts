@@ -1,4 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY, Observable, Subject, switchMap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -190,6 +192,9 @@ export class Relatorios {
   protected readonly forma = ROTULO_FORMA;
   protected readonly diaSemana = ROTULO_DIA_SEMANA;
 
+  private readonly periodo$ = new Subject<FiltroPeriodo>();
+  private readonly alunos$ = new Subject<{ periodo: FiltroPeriodo; pagina: number }>();
+
   readonly aba = signal(0);
   readonly periodo = signal<FiltroPeriodo>({});
   readonly erro = signal<string | null>(null);
@@ -218,6 +223,13 @@ export class Relatorios {
   });
 
   constructor() {
+    // um fluxo por bloco: um novo período cancela a resposta pendente do anterior (switchMap) e um erro
+    // limpa só aquele bloco
+    this.ligar(this.periodo$, (p) => this.api.financeiro(p), this.financeiro);
+    this.ligar(this.periodo$, (p) => this.api.frequencia('dia', p), this.porDia);
+    this.ligar(this.periodo$, (p) => this.api.frequencia('horario', p), this.porHorario);
+    this.ligar(this.periodo$, (p) => this.api.frequencia('professor', p), this.porProfessor);
+    this.ligar(this.alunos$, (a) => this.api.frequencia('aluno', a.periodo, a.pagina, TAMANHO_ALUNOS), this.porAluno);
     this.api.indicadores().subscribe({ next: (i) => this.indicadores.set(i), error: (e) => this.falhou(e) });
     this.api.mensal().subscribe({ next: (m) => this.mensal.set(m), error: (e) => this.falhou(e) });
     this.diasEvasao(14);
@@ -230,8 +242,7 @@ export class Relatorios {
   }
 
   paginaAlunos(pagina: number): void {
-    this.api.frequencia('aluno', this.periodo(), pagina, TAMANHO_ALUNOS)
-      .subscribe({ next: (r) => this.porAluno.set(r), error: (e) => this.falhou(e) });
+    this.alunos$.next({ periodo: this.periodo(), pagina });
   }
 
   num(valor: number | null): string {
@@ -262,12 +273,19 @@ export class Relatorios {
 
   private carregarPeriodo(): void {
     this.erro.set(null);
-    const p = this.periodo();
-    this.api.financeiro(p).subscribe({ next: (f) => this.financeiro.set(f), error: (e) => this.falhou(e) });
-    this.api.frequencia('dia', p).subscribe({ next: (r) => this.porDia.set(r), error: (e) => this.falhou(e) });
-    this.api.frequencia('horario', p).subscribe({ next: (r) => this.porHorario.set(r), error: (e) => this.falhou(e) });
-    this.api.frequencia('professor', p).subscribe({ next: (r) => this.porProfessor.set(r), error: (e) => this.falhou(e) });
+    this.periodo$.next(this.periodo());
     this.paginaAlunos(0);
+  }
+
+  private ligar<E, R>(entrada: Subject<E>, buscar: (e: E) => Observable<R>, destino: { set(v: R | null): void }): void {
+    entrada.pipe(
+      switchMap((e) => buscar(e).pipe(catchError((erro) => {
+        destino.set(null);
+        this.falhou(erro);
+        return EMPTY;
+      }))),
+      takeUntilDestroyed(),
+    ).subscribe((r) => destino.set(r));
   }
 
   private baixar(arquivo: ReturnType<RelatoriosApi['baixarCsv']>): void {
